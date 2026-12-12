@@ -1,0 +1,32 @@
+OpenROAD 26Q4-2853-g93e80ffb10 
+Features included (+) or not (-): -GPU +GUI
+This program is licensed under the BSD-3 license. See the LICENSE file for details.
+Components of this program may be licensed under more restrictive licenses which must be honored.
+[INFO ORD-0030] Using 2 thread(s).
+source /OpenROAD-flow-scripts/flow/platforms/asap7/liberty_suppressions.tcl
+read_liberty /tmp/work/objects/binary_libs/asap7/asap7sc7p5t_AO_RVT_FF_nldm_211120@4256548-1796920321-fbb2a041.blib
+read_liberty /tmp/work/objects/binary_libs/asap7/asap7sc7p5t_INVBUF_RVT_FF_nldm_220122@69351-1796920321-fbb2a041.blib
+read_liberty /tmp/work/objects/binary_libs/asap7/asap7sc7p5t_OA_RVT_FF_nldm_211120@3829689-1796920321-fbb2a041.blib
+read_liberty /tmp/work/objects/binary_libs/asap7/asap7sc7p5t_SIMPLE_RVT_FF_nldm_211120@317193-1796920321-fbb2a041.blib
+read_liberty /tmp/work/objects/binary_libs/asap7/asap7sc7p5t_SEQ_RVT_FF_nldm_220123@1510915-1796920321-fbb2a041.blib
+read_db /tmp/work/results/asap7/exynos2600_npu_tile/base/3_1_place_gp_skip_io.odb
+read_sdc /tmp/work/results/asap7/exynos2600_npu_tile/base/3_1_place_gp_skip_io.sdc
+source /OpenROAD-flow-scripts/flow/platforms/asap7/setRC.tcl
+place_pins -hor_layers M4 -ver_layers M5
+Found 0 macro blocks.
+Using 2 tracks default min distance between IO pins.
+[INFO PPL-0001] Number of available slots 932
+[INFO PPL-0002] Number of I/O             78
+[INFO PPL-0003] Number of I/O w/sink      78
+[INFO PPL-0004] Number of I/O w/o sink    0
+[INFO PPL-0005] Slots per section         200
+[INFO PPL-0008] Successfully assigned pins to sections.
+[INFO PPL-0012] I/O nets HPWL: 666.88 um.
+Design area 143 um^2 37% utilization.
+write_sdc -no_timestamp /tmp/work/results/asap7/exynos2600_npu_tile/base/3_2_place_iop.sdc
+write_db /tmp/work/results/asap7/exynos2600_npu_tile/base/3_2_place_iop.odb
+Elapsed time: 0:00.96[h:]min:sec. CPU time: user 0.87 sys 0.08 (99%). Peak memory: 174720KB.
+Log                    Ext     Elapsed      CPU     CPU/ Peak Mem sha1sum
+                                     s        s  Elapsed       MB [0:10)
+3_2_place_iop          .odb          0        1     0.99      170 553c7bdcad
+3_2_place_iop          .sdc                                       277558fdf0

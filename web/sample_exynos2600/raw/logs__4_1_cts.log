@@ -1,0 +1,108 @@
+OpenROAD 26Q4-2853-g93e80ffb10 
+Features included (+) or not (-): -GPU +GUI
+This program is licensed under the BSD-3 license. See the LICENSE file for details.
+Components of this program may be licensed under more restrictive licenses which must be honored.
+[INFO ORD-0030] Using 2 thread(s).
+source /OpenROAD-flow-scripts/flow/platforms/asap7/liberty_suppressions.tcl
+read_liberty /tmp/work/objects/binary_libs/asap7/asap7sc7p5t_AO_RVT_FF_nldm_211120@4256548-1796920321-fbb2a041.blib
+read_liberty /tmp/work/objects/binary_libs/asap7/asap7sc7p5t_INVBUF_RVT_FF_nldm_220122@69351-1796920321-fbb2a041.blib
+read_liberty /tmp/work/objects/binary_libs/asap7/asap7sc7p5t_OA_RVT_FF_nldm_211120@3829689-1796920321-fbb2a041.blib
+read_liberty /tmp/work/objects/binary_libs/asap7/asap7sc7p5t_SIMPLE_RVT_FF_nldm_211120@317193-1796920321-fbb2a041.blib
+read_liberty /tmp/work/objects/binary_libs/asap7/asap7sc7p5t_SEQ_RVT_FF_nldm_220123@1510915-1796920321-fbb2a041.blib
+read_db /tmp/work/results/asap7/exynos2600_npu_tile/base/3_place.odb
+read_sdc /tmp/work/results/asap7/exynos2600_npu_tile/base/3_place.sdc
+source /OpenROAD-flow-scripts/flow/platforms/asap7/setRC.tcl
+clock_tree_synthesis -sink_clustering_enable -repair_clock_nets
+[INFO CTS-0050] Root buffer is BUFx4_ASAP7_75t_R.
+[INFO CTS-0051] Sink buffer is BUFx8_ASAP7_75t_R.
+[INFO CTS-0052] The following clock buffers will be used for CTS:
+                    BUFx4_ASAP7_75t_R
+                    BUFx10_ASAP7_75t_R
+[INFO CTS-0049] Characterization buffer is BUFx10_ASAP7_75t_R.
+[WARNING STA-2403] propagated activity limited to 1/slew on some pins, e.g. buf_2700_00001_0/Y.
+[WARNING STA-2403] propagated activity limited to 1/slew on some pins, e.g. buf_5400_00001_0/Y.
+[WARNING STA-2403] propagated activity limited to 1/slew on some pins, e.g. buf_8100_00001_0/Y.
+[WARNING STA-2403] propagated activity limited to 1/slew on some pins, e.g. buf_10800_00001_0/Y.
+[INFO CTS-0007] Net "clk" found for clock "core_clk".
+[INFO CTS-0010]  Clock net "clk" has 86 sinks.
+[INFO CTS-0008] TritonCTS found 1 clock nets.
+[INFO CTS-0097] Characterization used 2 buffer(s) types.
+[INFO CTS-0201] 0 blockages from hard placement blockages and placed macros will be used.
+[INFO CTS-0027] Generating H-Tree topology for net clk.
+[INFO CTS-0028]  Total number of sinks: 86.
+[INFO CTS-0090]  Sinks will be clustered based on buffer max cap.
+[INFO CTS-0030]  Number of static layers: 0.
+[INFO CTS-0020]  Wire segment unit: 1350  dbu (1 um).
+[INFO CTS-0023]  Original sink region: [(9331, 4455), (20638, 20925)].
+[INFO CTS-0024]  Normalized sink region: [(6.91185, 3.3), (15.2874, 15.5)].
+[INFO CTS-0025]     Width:  8.3756.
+[INFO CTS-0026]     Height: 12.2000.
+ Level 1
+    Direction: Vertical
+    Sinks per sub-region: 43
+    Sub-region size: 8.3756 X 6.1000
+[INFO CTS-0034]     Segment length (rounded): 4.
+ Level 2
+    Direction: Horizontal
+    Sinks per sub-region: 22
+    Sub-region size: 4.1878 X 6.1000
+[INFO CTS-0034]     Segment length (rounded): 2.
+ Level 3
+    Direction: Vertical
+    Sinks per sub-region: 11
+    Sub-region size: 4.1878 X 3.0500
+[INFO CTS-0034]     Segment length (rounded): 1.
+[INFO CTS-0038]  Stop criterion found. Sink region hpwl is smaller than max wirelength (137.460 um) and max number of sinks is 15.
+[INFO CTS-0035]  Number of sinks covered: 86.
+[INFO CTS-0018]     Created 9 clock buffers.
+[INFO CTS-0012]     Minimum number of buffers in the clock path: 2.
+[INFO CTS-0013]     Maximum number of buffers in the clock path: 2.
+[INFO CTS-0015]     Created 9 clock nets.
+[INFO CTS-0016]     Fanout distribution for the current clock = 6:1, 7:1, 9:2, 12:1, 13:2, 17:1..
+[INFO CTS-0017]     Max level of the clock tree: 3.
+[INFO CTS-0098] Clock net "clk"
+[INFO CTS-0099]  Sinks 93
+[INFO CTS-0100]  Leaf buffers 0
+[INFO CTS-0101]  Average sink wire length 24.23 um
+[INFO CTS-0102]  Path depth 2 - 2
+[INFO CTS-0207]  Dummy loads inserted 7
+[INFO CTS-0500] Runtime: 6.87s
+Took 7 seconds: clock_tree_synthesis -sink_clustering_enable -repair_clock_nets
+detailed_placement -quiet
+[INFO DPL-0009] Utilization: 38.3%
+[INFO DPL-0501] Legalized with 383 moves: displacement total 99.9 u, max 1.1 u; HPWL 2481.9 -> 2503.7 u (+0.9 %).
+[INFO DPL-0500] Runtime: 0.03s
+estimate_parasitics
+repair_timing -setup_margin 0 -hold_margin 0 -repair_tns 100 -verbose
+[INFO RSZ-0100] Repair move sequence: UnbufferMove SizeUpMove SwapPinsMove BufferMove CloneMove SplitLoadMove 
+[INFO RSZ-0098] No setup violations found
+[INFO RSZ-0505] Runtime: 0.35s
+[INFO RSZ-0046] Found 2 endpoints with hold violations.
+Iteration | Resized | Buffers | Cloned Gates |   Area   |   WNS   |   TNS   | Endpoint
+--------------------------------------------------------------------------------------
+        0 |       0 |       0 |            0 |    +0.0% | -17.793 | -18.154 | valid_out$_SDFF_PN0_/D
+    final |       0 |       3 |            0 |    +0.1% |   2.629 |   0.000 | tile_out[6]$_SDFF_PN0_/D
+--------------------------------------------------------------------------------------
+[INFO RSZ-0032] Inserted 3 hold buffers.
+[INFO RSZ-0506] Runtime: 0.02s
+Elapsed time: 0:02.52[h:]min:sec. CPU time: user 2.47 sys 0.02 (99%). Peak memory: 26368KB.
+Repair timing output passed lec test
+detailed_placement -quiet
+[INFO DPL-0009] Utilization: 38.4%
+[INFO DPL-0501] Legalized with 66 moves: displacement total 1.0 u, max 0.4 u; HPWL 2504.1 -> 2504.3 u (+0.0 %).
+[INFO DPL-0500] Runtime: 0.01s
+check_placement -placeable -verbose
+estimate_parasitics
+Report metrics stage 4, cts final...
+
+==========================================================================
+cts final report_design_area
+--------------------------------------------------------------------------
+Design area 150 um^2 38% utilization.
+write_sdc -no_timestamp /tmp/work/results/asap7/exynos2600_npu_tile/base/4_1_cts.sdc
+write_db /tmp/work/results/asap7/exynos2600_npu_tile/base/4_1_cts.odb
+Elapsed time: 0:11.65[h:]min:sec. CPU time: user 11.38 sys 0.24 (99%). Peak memory: 310880KB.
+Log                    Ext     Elapsed      CPU     CPU/ Peak Mem sha1sum
+                                     s        s  Elapsed       MB [0:10)
+4_1_cts                .odb          2        2     0.99       25 57df55396a
+4_1_cts                .sdc                                       4289379224

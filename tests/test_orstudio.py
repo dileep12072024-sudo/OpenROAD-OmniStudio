@@ -223,6 +223,54 @@ class TestOpenROADOmniStudio(unittest.TestCase):
             self.assertEqual(parsed["wns_ns"], 0.42)
             self.assertEqual(parsed["total_power_mw"], 4.2)
 
+    def test_asap7_picosecond_scaling_and_verbatim_outputs(self) -> None:
+        from orstudio.compiler import extract_orfs_raw_outputs, generate_orfs_bundle, parse_orfs_metrics
+
+        spec = DesignSpec(
+            design_name="exynos2600_npu_tile",
+            platform=PlatformId.ASAP7,
+            clock_period_ns=1.0,
+        )
+        bundle = generate_orfs_bundle(spec)
+        self.assertIn("-period 1000.000", bundle["constraints.sdc"])
+        self.assertIn("set_clock_uncertainty -setup 150.000", bundle["constraints.sdc"])
+        self.assertIn("set_clock_uncertainty -hold 100.000", bundle["constraints.sdc"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            logs = work / "logs" / "asap7" / "exynos2600_npu_tile" / "base"
+            rpts = work / "reports" / "asap7" / "exynos2600_npu_tile" / "base"
+            logs.mkdir(parents=True)
+            rpts.mkdir(parents=True)
+
+            (logs / "6_report.json").write_text(
+                json.dumps({
+                    "finish__timing__setup__ws": 285.0,
+                    "finish__timing__setup__tns": -12.0,
+                    "finish__timing__hold__ws": 3.0,
+                    "finish__design__instance__count__stdcell": 1507,
+                    "finish__design__die__area": 570.97,
+                    "finish__power__total": 0.000474,
+                }),
+                encoding="utf-8",
+            )
+            (logs / "6_1_fill.log").write_text("[INFO OR-0001] Verbatim log line\n", encoding="utf-8")
+            (rpts / "6_finish.rpt").write_text("Startpoint: valid_s1\nEndpoint: tile_out\n", encoding="utf-8")
+
+            parsed = parse_orfs_metrics(work, spec)
+            self.assertEqual(parsed["wns_ns"], 0.285)
+            self.assertEqual(parsed["tns_ns"], -0.012)
+            self.assertEqual(parsed["hold_wns_ns"], 0.003)
+            self.assertEqual(parsed["fmax_mhz"], 1398.6)
+            self.assertEqual(parsed["total_power_mw"], 0.474)
+            self.assertEqual(parsed["raw_orfs_metrics"]["finish__timing__setup__ws"], 285.0)
+
+            raw = extract_orfs_raw_outputs(work, spec, [FlowStage.FINISH])
+            self.assertEqual(raw["stages"][0]["wns_ns"], 0.285)
+            self.assertIn("6_finish.rpt", raw["raw_reports"])
+            self.assertIn("logs/6_1_fill.log", raw["raw_reports"])
+            self.assertIn("metrics_all.json", raw["raw_reports"])
+
 
 if __name__ == "__main__":
     unittest.main()

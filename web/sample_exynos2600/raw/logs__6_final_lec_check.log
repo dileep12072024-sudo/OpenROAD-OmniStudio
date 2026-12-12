@@ -1,0 +1,82 @@
+[2026-12-12 17:20:12.374] [miter_logger] [info] MiterStrategy::run starting
+[2026-12-12 17:20:12.374] [miter_logger] [info] Collecting POs for design 0: exynos2600_npu_tile
+
+[2026-12-12 17:20:12.388] [miter_logger] [info] Collected 140 PIs for design 0
+
+[2026-12-12 17:20:12.389] [miter_logger] [info] Collected 197 POs for design 0
+
+[2026-12-12 17:20:12.389] [miter_logger] [info] design 0 PI summary by model/term (140 total terminals, 9 unique rows):
+| Model                | Term     | Count |
+|----------------------|----------|-------|
+| DFFHQNx1_ASAP7_75t_R | QN       |    86 |
+| exynos2600_npu_tile  | bias     |    16 |
+| exynos2600_npu_tile  | lane_a   |    16 |
+| exynos2600_npu_tile  | lane_b   |    16 |
+| exynos2600_npu_tile  | op       |     2 |
+| TIELOx1_ASAP7_75t_R  | L        |     1 |
+| exynos2600_npu_tile  | clk      |     1 |
+| exynos2600_npu_tile  | rst_n    |     1 |
+| exynos2600_npu_tile  | valid_in |     1 |
+
+[2026-12-12 17:20:12.389] [miter_logger] [info] design 0 PO summary by model/term (197 total terminals, 4 unique rows):
+| Model                | Term      | Count |
+|----------------------|-----------|-------|
+| DFFHQNx1_ASAP7_75t_R | CLK       |    86 |
+| DFFHQNx1_ASAP7_75t_R | D         |    86 |
+| exynos2600_npu_tile  | tile_out  |    24 |
+| exynos2600_npu_tile  | valid_out |     1 |
+
+[2026-12-12 17:20:12.389] [miter_logger] [info] Collecting POs for design 1: exynos2600_npu_tile
+
+[2026-12-12 17:20:12.401] [miter_logger] [info] size of common inputs: 139
+[2026-12-12 17:20:12.401] [miter_logger] [info] size of diff0 inputs: 0
+[2026-12-12 17:20:12.401] [miter_logger] [info] size of diff1 inputs: 0
+[2026-12-12 17:20:12.401] [miter_logger] [info] Collected 145 PIs for design 1
+
+[2026-12-12 17:20:12.401] [miter_logger] [info] Collected 197 POs for design 1
+
+[2026-12-12 17:20:12.401] [miter_logger] [info] design 1 PI summary by model/term (145 total terminals, 9 unique rows):
+| Model                | Term     | Count |
+|----------------------|----------|-------|
+| DFFHQNx1_ASAP7_75t_R | QN       |    86 |
+| exynos2600_npu_tile  | bias     |    16 |
+| exynos2600_npu_tile  | lane_a   |    16 |
+| exynos2600_npu_tile  | lane_b   |    16 |
+| TIELOx1_ASAP7_75t_R  | L        |     6 |
+| exynos2600_npu_tile  | op       |     2 |
+| exynos2600_npu_tile  | clk      |     1 |
+| exynos2600_npu_tile  | rst_n    |     1 |
+| exynos2600_npu_tile  | valid_in |     1 |
+
+[2026-12-12 17:20:12.401] [miter_logger] [info] design 1 PO summary by model/term (197 total terminals, 4 unique rows):
+| Model                | Term      | Count |
+|----------------------|-----------|-------|
+| DFFHQNx1_ASAP7_75t_R | CLK       |    86 |
+| DFFHQNx1_ASAP7_75t_R | D         |    86 |
+| exynos2600_npu_tile  | tile_out  |    24 |
+| exynos2600_npu_tile  | valid_out |     1 |
+
+[2026-12-12 17:20:12.401] [miter_logger] [info] normalizeInputs: starting
+[2026-12-12 17:20:12.401] [miter_logger] [info] diff0 input: 2969.222.0.
+[2026-12-12 17:20:12.401] [miter_logger] [info] diff1 input: 3150.222.0.
+[2026-12-12 17:20:12.401] [miter_logger] [info] diff1 input: 3149.222.0.
+[2026-12-12 17:20:12.401] [miter_logger] [info] diff1 input: 3148.222.0.
+[2026-12-12 17:20:12.401] [miter_logger] [info] diff1 input: 3147.222.0.
+[2026-12-12 17:20:12.401] [miter_logger] [info] diff1 input: 3151.222.0.
+[2026-12-12 17:20:12.401] [miter_logger] [info] diff1 input: 3152.222.0.
+[2026-12-12 17:20:12.401] [miter_logger] [info] size of common inputs: 139
+[2026-12-12 17:20:12.401] [miter_logger] [info] size of diff0 inputs: 1
+[2026-12-12 17:20:12.401] [miter_logger] [info] size of diff1 inputs: 6
+[2026-12-12 17:20:12.402] [miter_logger] [info] normalizeOutputs: starting
+[2026-12-12 17:20:12.402] [miter_logger] [info] size of common outputs: 197
+[2026-12-12 17:20:12.402] [miter_logger] [info] size of diff0 outputs: 0
+[2026-12-12 17:20:12.402] [miter_logger] [info] size of diff1 outputs: 0
+[2026-12-12 17:20:12.402] [miter_logger] [info] size of PIs in circuit 0: 140
+[2026-12-12 17:20:12.402] [miter_logger] [info] size of PIs in circuit 1: 145
+[2026-12-12 17:20:12.402] [miter_logger] [info] size of POs in circuit 0: 197
+[2026-12-12 17:20:12.402] [miter_logger] [info] size of POs in circuit 1: 197
+[2026-12-12 17:20:12.458] [miter_logger] [info] Building miter expression
+[2026-12-12 17:20:12.458] [miter_logger] [info] Finished building miter expression
+[2026-12-12 17:20:12.458] [miter_logger] [info] Starting solver
+[2026-12-12 17:20:12.458] [miter_logger] [info] SAT solver finished: UNSAT
+[2026-12-12 17:20:12.458] [miter_logger] [info] Circuits are IDENTICAL

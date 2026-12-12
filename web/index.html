@@ -2,8 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230071e3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='system-ui,sans-serif' font-size='14' font-weight='700' fill='%23fff'%3EOR%3C/text%3E%3C/svg%3E" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0071e3" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+<link rel="apple-touch-icon" href="./icons/icon-192.png" />
 <title>OpenROAD-OmniStudio</title>
 <style>
   :root {
@@ -203,9 +208,39 @@
   .viewport-wrap {
     flex: 1; min-width: 0; min-height: 520px; background: #000000; position: relative; overflow: hidden;
     display: flex; align-items: center; justify-content: center; cursor: grab;
+    padding: 18px; box-sizing: border-box;
   }
   .viewport-wrap:active { cursor: grabbing; }
-  .viewport-wrap img { width: 100%; height: 100%; object-fit: contain; transform-origin: center center; pointer-events: none; user-select: none; }
+  .viewport-wrap img {
+    width: 100%; height: 100%; object-fit: contain; transform-origin: center center;
+    pointer-events: none; user-select: none;
+    transition: transform 0.18s var(--ease);
+  }
+  .viewport-wrap.dragging img { transition: none; }
+  .vp-hud {
+    position: absolute; left: 14px; bottom: 14px; z-index: 5;
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 5px 11px; border-radius: 9999px;
+    background: rgba(20, 20, 24, 0.72); color: #e5e5ea;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    pointer-events: none; letter-spacing: 0.01em;
+  }
+  .btn.sfx-on { border-color: rgba(0, 113, 227, 0.45); color: var(--accent); }
+  .report-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 14px; background: var(--code-bar); border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    flex-wrap: wrap;
+  }
+  .report-bar select {
+    width: auto; max-width: 380px; background: #141418; color: #e5e5ea;
+    border: 1px solid rgba(255, 255, 255, 0.16); padding: 4px 10px; font-size: 12px;
+  }
+  .physics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .physics-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .physics-card small { display: block; font-size: 11px; color: var(--muted); }
+  .physics-card strong { font-size: 13px; color: var(--ink); font-variant-numeric: tabular-nums; }
 
   .build-drawer {
     width: 396px; flex-shrink: 0; border-left: 1px solid var(--border); background: var(--surface);
@@ -311,6 +346,13 @@
     </div>
 
     <div class="actions">
+      <button id="btnInstallApp" class="btn" type="button" style="display:none;" title="Install OpenROAD-OmniStudio as a standalone browser app">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="14" rx="2"></rect><path d="M12 7v6"></path><polyline points="9 10 12 13 15 10"></polyline><line x1="8" y1="21" x2="16" y2="21"></line></svg>
+        Install App
+      </button>
+      <button id="btnAboutPhysics" class="btn" type="button" title="Architecture & 2nm Silicon Physics Notes">
+        2nm &amp; Arch
+      </button>
       <button id="btnRunnerPill" class="btn" type="button" title="Connect your Colab or Kaggle account">
         <span id="runnerDot" class="runner-dot"></span>
         <span id="runnerLabel">Connect Cloud</span>
@@ -318,6 +360,9 @@
       <button id="btnRunCloud" class="btn primary" type="button">
         <svg class="ico" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
         Run Synthesis
+      </button>
+      <button id="btnSfx" class="btn icon-only sfx-on" type="button" title="Toggle Tactile UI Sound Effects" aria-label="Toggle Sound Effects">
+        <svg id="sfxIcon" class="ico" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
       </button>
       <button id="btnTheme" class="btn icon-only" type="button" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
         <svg id="themeIcon" class="ico" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
@@ -341,17 +386,18 @@
               Download (.zip)
             </button>
             <select id="presetSel" style="width:auto; padding:5px 10px; font-size:12.5px;">
-              <option value="alu_32">Example: alu_32 (RISC-V ALU)</option>
-              <option value="systolic_4x4">Example: systolic_4x4 (MAC)</option>
-              <option value="spi_ctrl">Example: spi_ctrl (SPI Master)</option>
+              <option value="exynos2600_npu_tile">Exynos 2600 NPU Tile (asap7 7nm)</option>
+              <option value="alu_32">alu_32 (RISC-V ALU · nangate45)</option>
+              <option value="systolic_4x4">systolic_4x4 (MAC · sky130hd)</option>
+              <option value="spi_ctrl">spi_ctrl (SPI Master · asap7)</option>
             </select>
           </div>
         </div>
         <div class="panel-body">
           <div class="editor-shell">
             <div class="editor-bar">
-              <span id="fileTitle">alu_32.v</span>
-              <span id="lineStats">18 lines</span>
+              <span id="fileTitle">exynos2600_npu_tile.v</span>
+              <span id="lineStats">32 lines</span>
             </div>
             <textarea id="inRtl" class="editor" spellcheck="false" aria-label="Verilog Source"></textarea>
           </div>
@@ -361,23 +407,23 @@
       <div class="panel">
         <div class="panel-head"><span>Design Target</span></div>
         <div class="panel-body">
-          <label class="field">Top Module Name<input id="inDesign" value="alu_32" /></label>
+          <label class="field">Top Module Name<input id="inDesign" value="exynos2600_npu_tile" /></label>
           <label class="field">PDK / Technology
             <select id="inPlatform">
+              <option value="asap7" selected>asap7 (7nm FinFET)</option>
               <option value="nangate45">nangate45 (45nm)</option>
               <option value="sky130hd">sky130hd (130nm HD)</option>
               <option value="sky130hs">sky130hs (130nm HS)</option>
-              <option value="asap7">asap7 (7nm FinFET)</option>
               <option value="ihp-sg13g2">ihp-sg13g2 (BiCMOS)</option>
               <option value="gf180">gf180 (180nm)</option>
             </select>
           </label>
           <div class="grid2">
-            <label class="field">Clock Period (ns)<input id="inClk" type="number" step="0.5" value="4.5" /></label>
-            <label class="field">Utilization (%)<input id="inUtil" type="number" min="10" max="90" value="45" /></label>
+            <label class="field">Clock Period (ns)<input id="inClk" type="number" step="0.1" value="1.0" /></label>
+            <label class="field">Utilization (%)<input id="inUtil" type="number" min="10" max="90" value="35" /></label>
           </div>
           <div class="grid2">
-            <label class="field">Place Density<input id="inDensity" type="number" step="0.05" min="0.1" max="0.95" value="0.60" /></label>
+            <label class="field">Place Density<input id="inDensity" type="number" step="0.05" min="0.1" max="0.95" value="0.55" /></label>
             <label class="field">Routing Adj.<input id="inRouteAdj" type="number" step="0.05" min="0" max="0.85" value="0.20" /></label>
           </div>
 
@@ -406,7 +452,7 @@
               <button data-rtab="report" type="button">Timing</button>
               <button data-rtab="config" type="button">Configs</button>
             </div>
-            <span id="sourceBadge" class="status-badge">Verified OpenROAD Sample (alu_32 @ nangate45)</span>
+            <span id="sourceBadge" class="status-badge">Verified OpenROAD Sample (exynos2600_npu_tile @ asap7)</span>
           </div>
 
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
@@ -438,7 +484,12 @@
 
         <div id="tabViewer" class="layout-split">
           <div id="viewportBox" class="viewport-wrap" title="Scroll to zoom, drag to pan, double-click to fit">
-            <img id="orImg" src="./sample_alu32/final_all.webp" alt="OpenROAD Layout Output" />
+            <img id="orImg" src="./sample_exynos2600/final_all.webp" alt="OpenROAD Layout Output" />
+            <div id="vpHud" class="vp-hud">
+              <span id="vpZoomLbl">100% Fit</span>
+              <span>&middot;</span>
+              <span id="vpLayerLbl">Full Chip (All Layers)</span>
+            </div>
           </div>
 
           <aside id="liveBuildDrawer" class="build-drawer">
@@ -485,6 +536,14 @@
         </div>
 
         <div id="tabReport" style="flex:1; min-height:0; display:none; flex-direction:column;">
+          <div class="report-bar">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span style="font-size:11.5px; color:#9aa3b2; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">Verbatim ORFS File:</span>
+              <select id="reportFileSelect" aria-label="Select OpenROAD Verbatim Output"></select>
+              <span id="reportMeta" style="font-size:11px; color:#8e95a3;">0 chars</span>
+            </div>
+            <button id="btnCopyReport" class="btn" type="button" style="padding:4px 10px; font-size:11.5px;">Copy Raw Text</button>
+          </div>
           <pre id="reportText" class="codeview"></pre>
         </div>
 
@@ -560,6 +619,42 @@
             <strong style="font-size:12.5px;">Status: <span id="modalStatus">Ready for one-time cloud setup</span></strong>
             <button id="btnCopyResume" class="btn" type="button" style="padding:4px 10px; font-size:12px; display:none;">Copy Resume Key</button>
           </div>
+          <div id="kaggleHintRow" style="display:none; justify-content:space-between; align-items:center; gap:8px; margin-top:4px;">
+            <span id="kaggleQueueLbl" class="hint" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;"></span>
+            <button id="btnSwitchColabNow" class="btn primary" type="button" style="padding:4px 10px; font-size:11.5px;">Switch to Instant Colab</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APPLE SHEET MODAL: 2NM PHYSICS & ARCHITECTURE -->
+  <div id="aboutModal" class="modal-bg" role="dialog" aria-modal="true" aria-label="2nm Silicon Physics & Architecture">
+    <div class="modal" style="max-width:600px;">
+      <div class="modal-head">
+        <span>Architecture &amp; The Physics of &ldquo;2nm&rdquo; (Exynos 2600 / SF2)</span>
+        <button id="btnCloseAbout" class="btn icon-only" type="button" aria-label="Close">
+          <svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="step-box">
+          <strong>Is &ldquo;2nm&rdquo; a physical gate length or a foundry marketing node?</strong>
+          <p class="hint">
+            Yes &mdash; &ldquo;2nm&rdquo; (Samsung SF2 GAA / MBCFET used for Exynos 2600, TSMC N2) is a <strong>process-node generation name</strong>, not a literal 2 nm physical gate length. Crystalline silicon has a diamond-cubic lattice constant of <strong>a = 0.543 nm</strong> (Si&ndash;Si covalent bond &asymp; <strong>0.235 nm</strong>, covalent radius &asymp; 0.117 nm). A literal 2 nm gate (&lt; 4 unit cells wide) would suffer severe quantum tunneling leakage. Real SF2/N2 transistors use ~<strong>12&ndash;15 nm</strong> gate lengths and ~<strong>4&ndash;6 nm</strong> Gate-All-Around nanosheets.
+          </p>
+        </div>
+        <div class="physics-grid">
+          <div class="physics-card"><small>Silicon Unit Cell (a)</small><strong>0.543 nm (bond 0.235 nm)</strong></div>
+          <div class="physics-card"><small>OpenROAD Public PDK</small><strong>asap7 (7nm Predictive)</strong></div>
+          <div class="physics-card"><small>Why No Native OpenROAD Web IDE</small><strong>C++20 / Qt / Tcl X11 Desktop Engine</strong></div>
+          <div class="physics-card"><small>OmniStudio Role</small><strong>Bubblewrap Sandbox + Live Cloud Orchestrator</strong></div>
+        </div>
+        <div class="step-box">
+          <strong>How OmniStudio relates to OpenROAD</strong>
+          <p class="hint">
+            The OpenROAD team focuses on core C++ physical-design engines (RePlAce, TritonCTS, TritonRoute, OpenSTA). Foundry 2 nm PDKs (SF2/N2) are strictly NDA-restricted, so OmniStudio runs your RTL through unmodified OpenROAD-flow-scripts inside a zero-privilege Bubblewrap sandbox using open-source predictive/silicon PDKs (<code>asap7</code>, <code>nangate45</code>, <code>sky130hd</code>, <code>ihp-sg13g2</code>, <code>gf180</code>) and streams 100% verbatim OpenROAD outputs.
+          </p>
         </div>
       </div>
     </div>
@@ -569,6 +664,10 @@
 
 <script>
 const PRESETS = {
+  exynos2600_npu_tile: {
+    name: "exynos2600_npu_tile", platform: "asap7", clk: 1.0, util: 35, density: 0.55, adj: 0.20,
+    rtl: `module exynos2600_npu_tile (\n  input wire clk,\n  input wire rst_n,\n  input wire valid_in,\n  input wire [1:0] op,\n  input wire [15:0] lane_a,\n  input wire [15:0] lane_b,\n  input wire [15:0] bias,\n  output reg valid_out,\n  output reg [23:0] tile_out\n);\n  reg valid_s1;\n  reg [1:0] op_s1;\n  reg [15:0] bias_s1;\n  reg [15:0] prod0, prod1, alu_s1;\n  wire [7:0] a0 = lane_a[7:0];\n  wire [7:0] a1 = lane_a[15:8];\n  wire [7:0] b0 = lane_b[7:0];\n  wire [7:0] b1 = lane_b[15:8];\n  always @(posedge clk) begin\n    if (!rst_n) begin\n      valid_s1 <= 1'b0; op_s1 <= 2'd0; bias_s1 <= 16'd0;\n      prod0 <= 16'd0; prod1 <= 16'd0; alu_s1 <= 16'd0;\n    end else begin\n      valid_s1 <= valid_in; op_s1 <= op; bias_s1 <= bias;\n      prod0 <= a0 * b0; prod1 <= a1 * b1;\n      alu_s1 <= (op == 2'd1) ? (lane_a + lane_b) : (lane_a ^ lane_b);\n    end\n  end\n  wire [23:0] mac_sum = {8'd0, prod0} + {8'd0, prod1} + {8'd0, bias_s1};\n  always @(posedge clk) begin\n    if (!rst_n) begin\n      valid_out <= 1'b0; tile_out <= 24'd0;\n    end else begin\n      valid_out <= valid_s1;\n      case (op_s1)\n        2'd0: tile_out <= mac_sum;\n        2'd1: tile_out <= {8'd0, alu_s1} + {8'd0, bias_s1};\n        2'd2: tile_out <= (mac_sum[23]) ? 24'd0 : mac_sum;\n        default: tile_out <= {8'd0, alu_s1};\n      endcase\n    end\n  end\nendmodule`
+  },
   alu_32: {
     name: "alu_32", platform: "nangate45", clk: 4.5, util: 45, density: 0.60, adj: 0.20,
     rtl: `module alu_32 (\n  input clk, rst_n,\n  input [2:0] op,\n  input [31:0] a, b,\n  output reg [31:0] y\n);\n  reg [31:0] comb;\n  always @(*) begin\n    case (op)\n      3'd0: comb = a + b;\n      3'd1: comb = a - b;\n      3'd2: comb = a & b;\n      3'd3: comb = a | b;\n      3'd4: comb = a ^ b;\n      default: comb = a + 32'd1;\n    endcase\n  end\n  always @(posedge clk) begin\n    if (!rst_n) y <= 32'd0;\n    else y <= comb;\n  end\nendmodule`
@@ -590,6 +689,7 @@ const IMG_LABELS = {
   "final_congestion.webp": "Routing Congestion Heatmap",
   "final_clocks.webp": "Clock Nets",
   "cts_default_core_clk.webp": "CTS Clock Tree Widget",
+  "cts_default_core_clk_layout.webp": "CTS Clock Tree Layout",
   "final_ir_drop.webp": "IR Drop Heatmap",
   "final_resizer.webp": "Resizer Buffers",
   "final_worst_path.webp": "Worst Timing Path",
@@ -604,9 +704,51 @@ let state = {
   pendingRun: false,
   liveBuildOpen: true,
   userChoseTab: false,
+  sfxEnabled: localStorage.getItem("orstudio_sfx") !== "off",
+  rawReports: {},
+  rawFetchBase: "./sample_exynos2600/raw/",
+  deferredInstallPrompt: null,
+  lastDoneCount: 0,
   zoom: 1,
   panX: 0,
   panY: 0,
+};
+
+const SoundFX = {
+  _ctx: null,
+  _get() {
+    if (!state.sfxEnabled) return null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!this._ctx) this._ctx = new AC();
+      if (this._ctx.state === "suspended") this._ctx.resume().catch(() => {});
+      return this._ctx;
+    } catch { return null; }
+  },
+  _tone(freq, dur, vol = 0.04, type = "sine", delay = 0) {
+    const ctx = this._get();
+    if (!ctx) return;
+    try {
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t + dur + 0.02);
+    } catch {}
+  },
+  click() { this._tone(680, 0.045, 0.025, "triangle"); },
+  stage(idx = 0) { this._tone(440 + idx * 55, 0.09, 0.035, "sine"); },
+  done() {
+    this._tone(523.25, 0.16, 0.04, "sine", 0);
+    this._tone(659.25, 0.18, 0.04, "sine", 0.07);
+    this._tone(783.99, 0.24, 0.045, "sine", 0.14);
+  }
 };
 
 const ORFS_STAGES = [
@@ -699,6 +841,8 @@ function renderArchFlow(stages, currentStage = null, jobStatus = "completed") {
 }
 
 function buildConfigFiles(s) {
+  const isPs = s.platform === "asap7";
+  const tMult = isPs ? 1000 : 1;
   return {
     [`rtl/${s.design_name}.v`]: s.verilog_source,
     "config.mk":
@@ -709,9 +853,10 @@ export CORE_UTILIZATION = ${s.core_utilization}
 export PLACE_DENSITY = ${s.place_density}
 export FASTROUTE_TCL = $(WORK_HOME)/fastroute_omni.tcl\n`,
     "constraints.sdc":
-`create_clock -name core_clk -period ${s.clock_period_ns.toFixed(3)} [get_ports clk]
-set_input_delay ${(s.clock_period_ns * 0.2).toFixed(3)} -clock core_clk [all_inputs]
-set_output_delay ${(s.clock_period_ns * 0.2).toFixed(3)} -clock core_clk [all_outputs]\n`,
+`# (${isPs ? "picoseconds for asap7" : "nanoseconds"})
+create_clock -name core_clk -period ${(s.clock_period_ns * tMult).toFixed(3)} [get_ports clk]
+set_input_delay ${(s.clock_period_ns * tMult * 0.2).toFixed(3)} -clock core_clk [all_inputs]
+set_output_delay ${(s.clock_period_ns * tMult * 0.2).toFixed(3)} -clock core_clk [all_outputs]\n`,
     "fastroute_omni.tcl": `set_global_routing_layer_adjustment * ${s.routing_layer_adjustment.toFixed(2)}\n`,
     "orstudio.json": JSON.stringify(s, null, 2) + "\n",
   };
@@ -860,25 +1005,78 @@ function applyDesignSpec(spec) {
 
 function applyImageTransform() {
   document.getElementById("orImg").style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+  const zLbl = document.getElementById("vpZoomLbl");
+  if (zLbl) zLbl.textContent = `${Math.round(state.zoom * 100)}%${(state.zoom === 1 && state.panX === 0 && state.panY === 0) ? " Fit" : ""}`;
 }
 
-function setImageUrl(url) {
+function setImageUrl(url, label = null) {
   state.zoom = 1; state.panX = 0; state.panY = 0;
   document.getElementById("orImg").src = url;
   document.getElementById("btnOpenImgRaw").href = url;
+  if (label && document.getElementById("vpLayerLbl")) {
+    document.getElementById("vpLayerLbl").textContent = label;
+  }
   applyImageTransform();
 }
 
 function populateViews(items) {
+  const ordered = [...items].sort((a, b) => {
+    const af = a.url.includes("final_all.webp") ? 0 : 1;
+    const bf = b.url.includes("final_all.webp") ? 0 : 1;
+    return af - bf;
+  });
   const sel = document.getElementById("viewSelect");
   sel.innerHTML = "";
-  items.forEach(it => {
+  ordered.forEach(it => {
     const opt = document.createElement("option");
     opt.value = it.url;
     opt.textContent = it.label;
     sel.appendChild(opt);
   });
-  if (items.length) setImageUrl(items[0].url);
+  if (ordered.length) setImageUrl(ordered[0].url, ordered[0].label);
+}
+
+async function selectReportFile(name) {
+  if (!name) return;
+  const sel = document.getElementById("reportFileSelect");
+  if (sel && sel.value !== name) sel.value = name;
+  let txt = state.rawReports[name];
+  if (txt === undefined && state.rawFetchBase) {
+    document.getElementById("reportText").textContent = `Loading verbatim ${name}...`;
+    try {
+      txt = await fetch(`${state.rawFetchBase}${encodeURIComponent(name)}`).then(r => r.text());
+      state.rawReports[name] = txt;
+    } catch {
+      txt = `Unable to load ${name}`;
+    }
+  }
+  const finalTxt = txt ?? "";
+  document.getElementById("reportText").textContent = finalTxt;
+  const meta = document.getElementById("reportMeta");
+  if (meta) meta.textContent = `${finalTxt.length.toLocaleString()} chars · 100% verbatim`;
+}
+
+function renderRawReportSelector(fileNames, rawMap = {}) {
+  Object.assign(state.rawReports, rawMap || {});
+  const keys = [...new Set([...(fileNames || []), ...Object.keys(state.rawReports)])];
+  const priority = ["6_finish.rpt", "metrics_all.json", "5_route_drc.rpt", "5_global_route.rpt", "4_cts_final.rpt", "3_detailed_place.rpt", "logs__6_report.log"];
+  keys.sort((a, b) => {
+    const pa = priority.indexOf(a), pb = priority.indexOf(b);
+    if (pa !== -1 || pb !== -1) return (pa === -1 ? 99 : pa) - (pb === -1 ? 99 : pb);
+    return a.localeCompare(b);
+  });
+  const sel = document.getElementById("reportFileSelect");
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = "";
+  keys.forEach(k => {
+    const opt = document.createElement("option");
+    opt.value = k;
+    opt.textContent = k;
+    sel.appendChild(opt);
+  });
+  const pick = (prev && keys.includes(prev)) ? prev : (keys[0] || "");
+  if (pick) selectReportFile(pick);
 }
 
 function applyMetrics(m, badge, stages) {
@@ -895,15 +1093,19 @@ function applyMetrics(m, badge, stages) {
   renderArchFlow(stages, state.liveJob?.currentStage || null, state.liveJob ? state.liveJob.status : "completed");
 }
 
-async function loadVerifiedSample() {
+async function loadVerifiedSample(presetKey = "exynos2600_npu_tile") {
+  const dir = presetKey === "alu_32" ? "./sample_alu32" : "./sample_exynos2600";
   try {
-    const [sum, rpt] = await Promise.all([
-      fetch("./sample_alu32/summary.json").then(r => r.json()),
-      fetch("./sample_alu32/6_finish.rpt").then(r => r.text()),
-    ]);
-    applyMetrics(sum.metrics, `Verified OpenROAD Sample (${sum.design_name} @ ${sum.platform})`, sum.stages);
-    populateViews(sum.images.map(i => ({ label: IMG_LABELS[i.id] || i.label, url: `./sample_alu32/${i.id}` })));
-    document.getElementById("reportText").textContent = rpt;
+    const sum = await fetch(`${dir}/summary.json`).then(r => r.json());
+    state.rawReports = {};
+    state.rawFetchBase = dir === "./sample_exynos2600" ? `${dir}/raw/` : `${dir}/`;
+    const rptFile = (sum.raw_files && sum.raw_files.includes("6_finish.rpt")) ? "6_finish.rpt" : "6_finish.rpt";
+    const rpt = await fetch(`${state.rawFetchBase}${rptFile}`).then(r => r.text());
+    state.rawReports[rptFile] = rpt;
+    applyMetrics(sum.metrics, `Verified OpenROAD (${sum.design_name} @ ${sum.platform})`, sum.stages);
+    populateViews(sum.images.map(i => ({ label: IMG_LABELS[i.id] || i.label, url: `${dir}/${i.id}` })));
+    const allNames = (sum.raw_files && sum.raw_files.length) ? sum.raw_files : ["6_finish.rpt"];
+    renderRawReportSelector(allNames, state.rawReports);
   } catch {}
 }
 
@@ -1070,6 +1272,10 @@ function startJobPolling(jobId) {
         state.liveJob.currentStage = st.current_stage;
       }
       const doneCount = (st.completed_stages || []).length;
+      if (doneCount > state.lastDoneCount && st.status !== "completed") {
+        state.lastDoneCount = doneCount;
+        SoundFX.stage(doneCount);
+      }
       const statusMsg = st.current_stage
         ? `Live OpenROAD: ${st.current_stage} (${doneCount}/6)`
         : `Live OpenROAD: ${st.status || "running"}`;
@@ -1086,8 +1292,9 @@ function startJobPolling(jobId) {
           document.getElementById("sourceBadge").textContent = statusMsg;
         }
       }
-      if (st.result?.raw_reports?.["6_finish.rpt"]) {
-        document.getElementById("reportText").textContent = st.result.raw_reports["6_finish.rpt"];
+      if (st.result?.raw_reports && Object.keys(st.result.raw_reports).length) {
+        state.rawFetchBase = null;
+        renderRawReportSelector(Object.keys(st.result.raw_reports), st.result.raw_reports);
       }
       if (Array.isArray(st.image_names) && st.image_names.length) {
         populateViews(st.image_names.map(fn => ({
@@ -1097,6 +1304,7 @@ function startJobPolling(jobId) {
       }
       if (st.status === "completed") {
         clearInterval(jobPollTimer); jobPollTimer = null;
+        SoundFX.done();
         if (st.has_artifact_zip && state.liveJob) {
           state.liveJob.artifactUrl = `${base}/v1/jobs/${encodeURIComponent(jobId)}/artifact.zip`;
           document.getElementById("dlLabel").textContent = "Executed GDSII (.zip)";
@@ -1107,9 +1315,18 @@ function startJobPolling(jobId) {
   }, 2500);
 }
 
+let kaggleTickTimer = null;
+function stopKaggleTimers() {
+  if (kaggleStatusTimer) { clearInterval(kaggleStatusTimer); kaggleStatusTimer = null; }
+  if (kaggleTickTimer) { clearInterval(kaggleTickTimer); kaggleTickTimer = null; }
+  const hr = document.getElementById("kaggleHintRow");
+  if (hr) hr.style.display = "none";
+}
+
 function startKaggleStatusPolling(username, key, slugName, kernelUrl) {
-  if (kaggleStatusTimer) clearInterval(kaggleStatusTimer);
+  stopKaggleTimers();
   let lastKernelState = "";
+  const startedAt = Date.now();
   const base = apiBase();
   const appendLog = (txt) => {
     ["terminalOutput", "miniTermOut"].forEach(id => {
@@ -1118,11 +1335,22 @@ function startKaggleStatusPolling(username, key, slugName, kernelUrl) {
       pre.scrollTop = pre.scrollHeight;
     });
   };
-  kaggleStatusTimer = setInterval(async () => {
-    if (state.runnerOnline) {
-      clearInterval(kaggleStatusTimer); kaggleStatusTimer = null;
-      return;
+  kaggleTickTimer = setInterval(() => {
+    if (state.runnerOnline) { stopKaggleTimers(); return; }
+    const sec = Math.floor((Date.now() - startedAt) / 1000);
+    const lbl = document.getElementById("kaggleQueueLbl");
+    if (lastKernelState === "queued" || lastKernelState === "") {
+      document.getElementById("miniTermStatus").textContent = `Kaggle: ${lastKernelState || "booting"} (${sec}s)`;
+      if (sec >= 6) {
+        const hr = document.getElementById("kaggleHintRow");
+        if (hr) hr.style.display = "flex";
+        if (lbl) lbl.textContent = `Kaggle free scheduler waiting (${sec}s)...`;
+      }
     }
+  }, 1000);
+
+  kaggleStatusTimer = setInterval(async () => {
+    if (state.runnerOnline) { stopKaggleTimers(); return; }
     try {
       const st = await fetch(`${base}/v1/kaggle/status`, {
         method: "POST",
@@ -1138,7 +1366,7 @@ function startKaggleStatusPolling(username, key, slugName, kernelUrl) {
         document.getElementById("sourceBadge").textContent = `Kaggle VM: ${ks}`;
       }
       if (ks === "error" || ks === "cancel" || (ks === "complete" && !state.runnerOnline)) {
-        clearInterval(kaggleStatusTimer); kaggleStatusTimer = null;
+        stopKaggleTimers();
         if (jobPollTimer) { clearInterval(jobPollTimer); jobPollTimer = null; }
         const hint = st.failure_message || `Kernel ended (${ks}) before connecting. Check if Internet / phone verification is enabled at ${st.url || kernelUrl}`;
         appendLog(`\n[error] ${hint}\nNotebook URL: ${st.url || kernelUrl}\n`);
@@ -1151,13 +1379,15 @@ function startKaggleStatusPolling(username, key, slugName, kernelUrl) {
 }
 
 async function dispatchJobToRunner() {
+  SoundFX.click();
+  state.lastDoneCount = 0;
   if (!state.runner) {
     try { await ensureRunner(false); } catch { return openConnectModal(true); }
   }
   const base = apiBase();
   document.getElementById("dlLabel").textContent = "Download (.zip)";
   state.userChoseTab = false;
-  if (kaggleStatusTimer) { clearInterval(kaggleStatusTimer); kaggleStatusTimer = null; }
+  stopKaggleTimers();
 
   if (!state.runnerOnline && state.kaggleCreds) {
     setScreen("results");
@@ -1255,17 +1485,36 @@ function runOrOpenConnect() {
   else openConnectModal(true);
 }
 
+function updateSfxUi() {
+  const b = document.getElementById("btnSfx");
+  if (!b) return;
+  b.classList.toggle("sfx-on", state.sfxEnabled);
+  b.title = state.sfxEnabled ? "Sound Effects: ON" : "Sound Effects: OFF";
+  document.getElementById("sfxIcon").innerHTML = state.sfxEnabled
+    ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>'
+    : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>';
+}
+
 async function init() {
   loadKaggleCreds();
   updateRunnerPillUi();
-  document.getElementById("inRtl").value = PRESETS.alu_32.rtl;
-  updateLineStats();
-  updateConfigPreview();
+  updateSfxUi();
+  const initPreset = PRESETS.exynos2600_npu_tile;
+  document.getElementById("presetSel").value = "exynos2600_npu_tile";
+  applyDesignSpec({
+    design_name: initPreset.name, platform: initPreset.platform,
+    clock_period_ns: initPreset.clk, core_utilization: initPreset.util,
+    place_density: initPreset.density, routing_layer_adjustment: initPreset.adj,
+    verilog_source: initPreset.rtl,
+  });
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
   try {
     const r = await fetch("/health");
     if (r.ok) state.backendOnline = true;
   } catch {}
-  await loadVerifiedSample();
+  await loadVerifiedSample("exynos2600_npu_tile");
   try { await ensureRunner(false); } catch {}
   await pollRunnerStatusOnce();
   runnerPollTimer = setInterval(pollRunnerStatusOnce, 2000);
@@ -1324,17 +1573,23 @@ document.getElementById("btnSaveKaggle").addEventListener("click", () => {
 
 document.getElementById("inRtl").addEventListener("input", updateLineStats);
 document.getElementById("inDesign").addEventListener("input", updateConfigPreview);
-document.getElementById("navCode").addEventListener("click", () => setScreen("code"));
-document.getElementById("navResults").addEventListener("click", () => setScreen("results"));
-document.getElementById("btnRunnerPill").addEventListener("click", () => openConnectModal(false));
+document.getElementById("navCode").addEventListener("click", () => { SoundFX.click(); setScreen("code"); });
+document.getElementById("navResults").addEventListener("click", () => { SoundFX.click(); setScreen("results"); });
+document.getElementById("btnRunnerPill").addEventListener("click", () => { SoundFX.click(); openConnectModal(false); });
 document.getElementById("btnRunCloud").addEventListener("click", runOrOpenConnect);
 document.getElementById("btnSideRun").addEventListener("click", runOrOpenConnect);
 document.getElementById("btnCloseModal").addEventListener("click", () => {
+  SoundFX.click();
   state.pendingRun = false;
   document.getElementById("runnerModal").classList.remove("open");
 });
-document.getElementById("btnViewSample").addEventListener("click", () => { loadVerifiedSample(); setScreen("results"); setResultTab("viewer"); });
-document.getElementById("btnLiveBuild").addEventListener("click", () => setLiveBuildOpen(!state.liveBuildOpen));
+document.getElementById("btnViewSample").addEventListener("click", () => {
+  SoundFX.click();
+  loadVerifiedSample(document.getElementById("presetSel").value);
+  setScreen("results");
+  setResultTab("viewer");
+});
+document.getElementById("btnLiveBuild").addEventListener("click", () => { SoundFX.click(); setLiveBuildOpen(!state.liveBuildOpen); });
 document.getElementById("btnDownloadBundle").addEventListener("click", downloadExecutedOrProject);
 document.getElementById("btnDownloadCode").addEventListener("click", downloadExecutedOrProject);
 document.getElementById("inImportFile").addEventListener("change", async (e) => {
@@ -1372,7 +1627,63 @@ document.getElementById("inImportFile").addEventListener("change", async (e) => 
 document.getElementById("btnCopyOpenColab").addEventListener("click", () => copyCmdAndOpen("https://colab.new", "Google Colab"));
 document.getElementById("inConnectCmd").addEventListener("click", function () { this.select(); });
 document.getElementById("btnTheater").addEventListener("click", () => {
-  document.getElementById("workspaceCard").classList.toggle("theater");
+  SoundFX.click();
+  const wc = document.getElementById("workspaceCard");
+  wc.classList.toggle("theater");
+  if (wc.classList.contains("theater") && wc.requestFullscreen && !document.fullscreenElement) {
+    wc.requestFullscreen().catch(() => {});
+  } else if (!wc.classList.contains("theater") && document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+});
+document.getElementById("btnSwitchColabNow")?.addEventListener("click", () => {
+  SoundFX.click();
+  stopKaggleTimers();
+  openConnectModal(true);
+  setModalTab("colab");
+});
+document.getElementById("btnAboutPhysics").addEventListener("click", () => {
+  SoundFX.click();
+  document.getElementById("aboutModal").classList.add("open");
+});
+document.getElementById("btnCloseAbout").addEventListener("click", () => {
+  SoundFX.click();
+  document.getElementById("aboutModal").classList.remove("open");
+});
+document.getElementById("aboutModal").addEventListener("click", (e) => {
+  if (e.target.id === "aboutModal") document.getElementById("aboutModal").classList.remove("open");
+});
+document.getElementById("btnSfx").addEventListener("click", () => {
+  state.sfxEnabled = !state.sfxEnabled;
+  try { localStorage.setItem("orstudio_sfx", state.sfxEnabled ? "on" : "off"); } catch {}
+  updateSfxUi();
+  if (state.sfxEnabled) SoundFX.click();
+  showToast(`UI Sound Effects: ${state.sfxEnabled ? "ON" : "OFF"}`);
+});
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  state.deferredInstallPrompt = e;
+  document.getElementById("btnInstallApp").style.display = "inline-flex";
+});
+document.getElementById("btnInstallApp").addEventListener("click", async () => {
+  SoundFX.click();
+  if (!state.deferredInstallPrompt) {
+    showToast("Use your browser address-bar Install icon to open in standalone window");
+    return;
+  }
+  state.deferredInstallPrompt.prompt();
+  await state.deferredInstallPrompt.userChoice;
+  state.deferredInstallPrompt = null;
+  document.getElementById("btnInstallApp").style.display = "none";
+});
+document.getElementById("reportFileSelect").addEventListener("change", (e) => {
+  SoundFX.click();
+  selectReportFile(e.target.value);
+});
+document.getElementById("btnCopyReport").addEventListener("click", () => {
+  SoundFX.click();
+  navigator.clipboard?.writeText(document.getElementById("reportText").textContent);
+  showToast("Verbatim OpenROAD report copied");
 });
 document.getElementById("viewportBox").addEventListener("dblclick", () => {
   state.zoom = 1; state.panX = 0; state.panY = 0; applyImageTransform();
@@ -1398,6 +1709,7 @@ document.getElementById("btnCopyResume").addEventListener("click", () => {
 });
 
 document.getElementById("presetSel").addEventListener("change", (e) => {
+  SoundFX.click();
   const p = PRESETS[e.target.value];
   document.getElementById("inDesign").value = p.name;
   document.getElementById("inPlatform").value = p.platform;
@@ -1408,15 +1720,22 @@ document.getElementById("presetSel").addEventListener("change", (e) => {
   document.getElementById("inRtl").value = p.rtl;
   updateLineStats();
   updateConfigPreview();
+  if (e.target.value === "exynos2600_npu_tile" || e.target.value === "alu_32") {
+    loadVerifiedSample(e.target.value);
+  }
 });
 
-document.getElementById("viewSelect").addEventListener("change", (e) => setImageUrl(e.target.value));
-document.querySelectorAll("[data-rtab]").forEach(btn => btn.addEventListener("click", () => setResultTab(btn.dataset.rtab, true)));
+document.getElementById("viewSelect").addEventListener("change", (e) => {
+  SoundFX.click();
+  const lbl = e.target.options[e.target.selectedIndex]?.textContent || "OpenROAD Layer";
+  setImageUrl(e.target.value, lbl);
+});
+document.querySelectorAll("[data-rtab]").forEach(btn => btn.addEventListener("click", () => { SoundFX.click(); setResultTab(btn.dataset.rtab, true); }));
 
 const vp = document.getElementById("viewportBox");
 let dragging = false, lx = 0, ly = 0;
-vp.addEventListener("mousedown", (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
-window.addEventListener("mouseup", () => { dragging = false; });
+vp.addEventListener("mousedown", (e) => { dragging = true; lx = e.clientX; ly = e.clientY; vp.classList.add("dragging"); });
+window.addEventListener("mouseup", () => { dragging = false; vp.classList.remove("dragging"); });
 window.addEventListener("mousemove", (e) => {
   if (!dragging) return;
   state.panX += e.clientX - lx; state.panY += e.clientY - ly;
@@ -1428,11 +1747,12 @@ vp.addEventListener("wheel", (e) => {
   state.zoom = Math.max(0.6, Math.min(8, state.zoom * (e.deltaY < 0 ? 1.15 : 0.87)));
   applyImageTransform();
 }, { passive: false });
-document.getElementById("btnZoomIn").addEventListener("click", () => { state.zoom = Math.min(8, state.zoom * 1.3); applyImageTransform(); });
-document.getElementById("btnZoomOut").addEventListener("click", () => { state.zoom = Math.max(0.6, state.zoom / 1.3); applyImageTransform(); });
-document.getElementById("btnZoomFit").addEventListener("click", () => { state.zoom = 1; state.panX = 0; state.panY = 0; applyImageTransform(); });
+document.getElementById("btnZoomIn").addEventListener("click", () => { SoundFX.click(); state.zoom = Math.min(8, state.zoom * 1.3); applyImageTransform(); });
+document.getElementById("btnZoomOut").addEventListener("click", () => { SoundFX.click(); state.zoom = Math.max(0.6, state.zoom / 1.3); applyImageTransform(); });
+document.getElementById("btnZoomFit").addEventListener("click", () => { SoundFX.click(); state.zoom = 1; state.panX = 0; state.panY = 0; applyImageTransform(); });
 
 document.getElementById("btnTheme").addEventListener("click", () => {
+  SoundFX.click();
   const dark = document.body.classList.toggle("dark");
   document.getElementById("themeIcon").innerHTML = dark
     ? '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>'
@@ -1444,9 +1764,11 @@ window.addEventListener("keydown", (e) => {
     e.preventDefault();
     runOrOpenConnect();
   } else if (e.key === "Escape") {
+    const ab = document.getElementById("aboutModal");
     const mod = document.getElementById("runnerModal");
     const wc = document.getElementById("workspaceCard");
-    if (mod.classList.contains("open")) mod.classList.remove("open");
+    if (ab.classList.contains("open")) ab.classList.remove("open");
+    else if (mod.classList.contains("open")) mod.classList.remove("open");
     else if (wc.classList.contains("theater")) wc.classList.remove("theater");
     else if (document.body.classList.contains("screen-results")) setScreen("code");
   }

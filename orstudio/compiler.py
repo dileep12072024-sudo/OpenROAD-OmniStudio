@@ -59,13 +59,16 @@ def generate_orfs_bundle(spec: DesignSpec) -> dict[str, str]:
         "",
     ])
 
+    t_scale = 1000.0 if spec.platform == PlatformId.ASAP7 else 1.0
+    p_sdc = spec.clock_period_ns * t_scale
+    unit_note = " (picoseconds for asap7)" if t_scale == 1000.0 else ""
     constraints_sdc = "\n".join([
-        f"# Auto-generated SDC for {spec.design_name} on {spec.platform.value}",
-        f"create_clock -name core_clk -period {spec.clock_period_ns:.3f} [get_ports {spec.clock_port}]",
-        f"set_clock_uncertainty -setup {spec.setup_slack_margin_ns + 0.15:.3f} [get_clocks core_clk]",
-        f"set_clock_uncertainty -hold {spec.hold_slack_margin_ns + 0.05:.3f} [get_clocks core_clk]",
-        f"set_input_delay  {spec.clock_period_ns * 0.20:.3f} -clock core_clk [all_inputs]",
-        f"set_output_delay {spec.clock_period_ns * 0.20:.3f} -clock core_clk [all_outputs]",
+        f"# Auto-generated SDC for {spec.design_name} on {spec.platform.value}{unit_note}",
+        f"create_clock -name core_clk -period {p_sdc:.3f} [get_ports {spec.clock_port}]",
+        f"set_clock_uncertainty -setup {(spec.setup_slack_margin_ns + 0.15) * t_scale:.3f} [get_clocks core_clk]",
+        f"set_clock_uncertainty -hold {(spec.hold_slack_margin_ns + 0.05) * t_scale:.3f} [get_clocks core_clk]",
+        f"set_input_delay  {p_sdc * 0.20:.3f} -clock core_clk [all_inputs]",
+        f"set_output_delay {p_sdc * 0.20:.3f} -clock core_clk [all_outputs]",
         "",
     ])
 
@@ -152,15 +155,17 @@ def parse_orfs_metrics(workdir: Path, spec: DesignSpec) -> dict[str, Any]:
                 return float(merged[k])
         return default
 
-    wns = _num(["finish__timing__setup__ws", "route__timing__setup__ws", "cts__timing__setup__ws", "placeopt__timing__setup__ws"])
-    tns = _num(["finish__timing__setup__tns", "route__timing__setup__tns", "cts__timing__setup__tns"])
-    hold_wns = _num(["finish__timing__hold__ws", "route__timing__hold__ws", "cts__timing__hold__ws"])
+    ns_factor = 0.001 if spec.platform == PlatformId.ASAP7 else 1.0
+    wns = _num(["finish__timing__setup__ws", "route__timing__setup__ws", "cts__timing__setup__ws", "placeopt__timing__setup__ws"]) * ns_factor
+    tns = _num(["finish__timing__setup__tns", "route__timing__setup__tns", "cts__timing__setup__tns"]) * ns_factor
+    hold_wns = _num(["finish__timing__hold__ws", "route__timing__hold__ws", "cts__timing__hold__ws"]) * ns_factor
     stdcells = int(_num(["finish__design__instance__count__stdcell", "placeopt__design__instance__count__stdcell", "synth__design__instance__count__stdcell"]))
     die_area = _num(["finish__design__die__area", "floorplan__design__die__area"])
     cell_area = _num(["finish__design__instance__area__stdcell", "placeopt__design__instance__area__stdcell"])
     power_w = _num(["finish__power__total", "route__power__total"])
     drc = int(_num(["detailedroute__route__drc_errors", "finish__route__drc_errors"], 0.0))
 
+    fmax_mhz = round(1000.0 / (spec.clock_period_ns - wns), 2) if (spec.clock_period_ns - wns) > 0.01 else 0.0
     return {
         "stdcells": stdcells,
         "cell_area_um2": round(cell_area, 2),
@@ -168,10 +173,12 @@ def parse_orfs_metrics(workdir: Path, spec: DesignSpec) -> dict[str, Any]:
         "wns_ns": round(wns, 3),
         "tns_ns": round(tns, 3),
         "hold_wns_ns": round(hold_wns, 3),
+        "fmax_mhz": fmax_mhz,
         "congestion_pct": round(_num(["globalroute__route__congestion_overflow", "grt__overflow"], 0.0), 1),
         "drc_violations": drc,
         "total_power_mw": round(power_w * 1000.0, 3),
         "raw_orfs_metric_keys": len(merged),
+        "raw_orfs_metrics": merged,
     }
 
 
@@ -301,7 +308,7 @@ def run_flow(
 
 
 def extract_orfs_raw_outputs(workdir: Path, spec: DesignSpec, stages: list[FlowStage]) -> dict[str, Any]:
-    """Read genuine OpenROAD GUI .webp renders, .rpt text reports, and per-stage JSON metrics."""
+    """Read every genuine OpenROAD GUI .webp render, .rpt/.txt/.log file, and JSON stage metrics verbatim."""
     logs_dir = workdir / "logs" / spec.platform.value / spec.design_name / "base"
     reports_dir = workdir / "reports" / spec.platform.value / spec.design_name / "base"
 
@@ -312,10 +319,27 @@ def extract_orfs_raw_outputs(workdir: Path, spec: DesignSpec, stages: list[FlowS
                 report_images[img.name] = base64.b64encode(img.read_bytes()).decode("ascii")
 
     raw_reports: dict[str, str] = {}
-    for rpt_name in ("6_finish.rpt", "synth_stat.txt", "5_route_drc.rpt"):
-        rp = reports_dir / rpt_name
-        if rp.exists() and rp.is_file():
-            raw_reports[rpt_name] = rp.read_text(encoding="utf-8", errors="ignore")[:24000]
+    if reports_dir.exists():
+        for rp in sorted(reports_dir.rglob("*")):
+            if rp.is_file() and rp.suffix.lower() in {".rpt", ".txt", ".log"}:
+                rel = rp.name if rp.parent == reports_dir else str(rp.relative_to(reports_dir))
+                raw_reports[rel] = rp.read_text(encoding="utf-8", errors="ignore")[:120000]
+    merged_json: dict[str, Any] = {}
+    if logs_dir.exists():
+        for lp in sorted(logs_dir.rglob("*")):
+            if not lp.is_file():
+                continue
+            if lp.suffix.lower() in {".rpt", ".txt", ".log"}:
+                raw_reports[f"logs/{lp.name}"] = lp.read_text(encoding="utf-8", errors="ignore")[:120000]
+            elif lp.suffix.lower() == ".json":
+                try:
+                    data = json.loads(lp.read_text(encoding="utf-8", errors="ignore"))
+                    if isinstance(data, dict):
+                        merged_json.update(data)
+                except Exception:
+                    pass
+    if merged_json:
+        raw_reports["metrics_all.json"] = json.dumps(merged_json, indent=2, sort_keys=True)
 
     def _read_json(name: str) -> dict[str, Any]:
         jp = logs_dir / name
@@ -335,13 +359,14 @@ def extract_orfs_raw_outputs(workdir: Path, spec: DesignSpec, stages: list[FlowS
         FlowStage.ROUTE: ("5_2_route.json", "route__timing__setup__ws", "route__design__instance__count__stdcell"),
         FlowStage.FINISH: ("6_report.json", "finish__timing__setup__ws", "finish__design__instance__count__stdcell"),
     }
+    ns_factor = 0.001 if spec.platform == PlatformId.ASAP7 else 1.0
     stage_rows = []
     for st in stages:
         jf, ws_k, cell_k = stage_json_map[st]
         jd = _read_json(jf)
         row: dict[str, Any] = {"stage": st.value, "status": "completed"}
         if ws_k and isinstance(jd.get(ws_k), (int, float)):
-            row["wns_ns"] = round(float(jd[ws_k]), 3)
+            row["wns_ns"] = round(float(jd[ws_k]) * ns_factor, 3)
         if isinstance(jd.get(cell_k), (int, float)):
             row["stdcells"] = int(jd[cell_k])
         stage_rows.append(row)

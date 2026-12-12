@@ -1,0 +1,75 @@
+OpenROAD 26Q4-2853-g93e80ffb10 
+Features included (+) or not (-): -GPU +GUI
+This program is licensed under the BSD-3 license. See the LICENSE file for details.
+Components of this program may be licensed under more restrictive licenses which must be honored.
+[INFO ORD-0030] Using 2 thread(s).
+source /OpenROAD-flow-scripts/flow/platforms/asap7/liberty_suppressions.tcl
+read_liberty /tmp/work/objects/binary_libs/asap7/asap7sc7p5t_AO_RVT_FF_nldm_211120@4256548-1796920321-fbb2a041.blib
+read_liberty /tmp/work/objects/binary_libs/asap7/asap7sc7p5t_INVBUF_RVT_FF_nldm_220122@69351-1796920321-fbb2a041.blib
+read_liberty /tmp/work/objects/binary_libs/asap7/asap7sc7p5t_OA_RVT_FF_nldm_211120@3829689-1796920321-fbb2a041.blib
+read_liberty /tmp/work/objects/binary_libs/asap7/asap7sc7p5t_SIMPLE_RVT_FF_nldm_211120@317193-1796920321-fbb2a041.blib
+read_liberty /tmp/work/objects/binary_libs/asap7/asap7sc7p5t_SEQ_RVT_FF_nldm_220123@1510915-1796920321-fbb2a041.blib
+read_db /tmp/work/results/asap7/exynos2600_npu_tile/base/6_1_fill.odb
+read_sdc /tmp/work/results/asap7/exynos2600_npu_tile/base/6_1_fill.sdc
+source /OpenROAD-flow-scripts/flow/platforms/asap7/setRC.tcl
+write_sdc -no_timestamp /tmp/work/results/asap7/exynos2600_npu_tile/base/6_final.sdc
+write_db /tmp/work/results/asap7/exynos2600_npu_tile/base/6_final.odb
+Deleted 0 routing obstructions
+Elapsed time: 0:02.63[h:]min:sec. CPU time: user 2.51 sys 0.03 (96%). Peak memory: 25856KB.
+Global output passed lec test
+[INFO RCX-0431] Defined process_corner X with ext_model_index 0
+[INFO RCX-0029] Defined extraction corner X
+[INFO RCX-0435] Reading extraction model file /OpenROAD-flow-scripts/flow/platforms/asap7/rcx_patterns.rules ...
+[INFO RCX-0436] RC segment generation exynos2600_npu_tile (max_merge_res 50.0) ...
+[INFO RCX-0040] Final 6978 rc segments
+[INFO RCX-0439] Coupling Cap extraction exynos2600_npu_tile ...
+[INFO RCX-0440] Coupling threshhold is 0.1000 fF, coupling capacitance less than 0.1000 fF will be grounded.
+[INFO RCX-0442] 57% of 7187 wires extracted
+[INFO RCX-0442] 100% of 7187 wires extracted
+[INFO RCX-0045] Extract 1617 nets, 8595 rsegs, 8595 caps, 7575 ccs
+[INFO RCX-0443] 1617 nets finished
+[INFO PSM-0040] All shapes on net VDD are connected.
+########## IR report #################
+Net              : VDD
+Corner           : default
+Total power      : 4.74e-04 W
+Supply voltage   : 7.70e-01 V
+Worstcase voltage: 7.69e-01 V
+Average voltage  : 7.70e-01 V
+Average IR drop  : 2.21e-04 V
+Worstcase IR drop: 8.46e-04 V
+Percentage drop  : 0.11 %
+######################################
+[INFO PSM-0040] All shapes on net VSS are connected.
+########## IR report #################
+Net              : VSS
+Corner           : default
+Total power      : 4.74e-04 W
+Supply voltage   : 0.00e+00 V
+Worstcase voltage: 7.83e-04 V
+Average voltage  : 2.24e-04 V
+Average IR drop  : 2.24e-04 V
+Worstcase IR drop: 7.83e-04 V
+Percentage drop  : 0.10 %
+######################################
+Cell type report:                       Count       Area
+  Fill cell                              2035     240.80
+  Tap cell                                146       4.26
+  Tie cell                                  6       0.26
+  Clock buffer                             10       1.36
+  Timing Repair Buffer                     75       6.52
+  Inverter                                388      16.97
+  Clock inverter                            6       1.25
+  Sequential cell                          86      25.08
+  Multi-Input combinational cell          790      94.11
+  Total                                  3542     390.61
+Report metrics stage 6, finish...
+
+==========================================================================
+finish report_design_area
+--------------------------------------------------------------------------
+Design area 150 um^2 38% utilization.
+Elapsed time: 0:08.76[h:]min:sec. CPU time: user 8.27 sys 0.28 (97%). Peak memory: 261044KB.
+Log                    Ext     Elapsed      CPU     CPU/ Peak Mem sha1sum
+                                     s        s  Elapsed       MB [0:10)
+6_report                             2        3     0.97       25 N/A

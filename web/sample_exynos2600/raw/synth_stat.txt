@@ -1,0 +1,63 @@
+Found gzip magic in file `/OpenROAD-flow-scripts/flow/platforms/asap7/lib/NLDM/asap7sc7p5t_AO_RVT_FF_nldm_211120.lib.gz', decompressing using zlib.
+Found gzip magic in file `/OpenROAD-flow-scripts/flow/platforms/asap7/lib/NLDM/asap7sc7p5t_INVBUF_RVT_FF_nldm_220122.lib.gz', decompressing using zlib.
+Found gzip magic in file `/OpenROAD-flow-scripts/flow/platforms/asap7/lib/NLDM/asap7sc7p5t_OA_RVT_FF_nldm_211120.lib.gz', decompressing using zlib.
+Found gzip magic in file `/OpenROAD-flow-scripts/flow/platforms/asap7/lib/NLDM/asap7sc7p5t_SIMPLE_RVT_FF_nldm_211120.lib.gz', decompressing using zlib.
+
+23. Printing statistics.
+
+=== exynos2600_npu_tile ===
+
+        +----------------------------Count including submodules.
+        |        +-------------------Area including submodules.
+        |        |        +----------Local count, excluding submodules.
+        |        |        |        +-Local area, excluding submodules.
+        |        |        |        | 
+     1490        -     1490        - wires
+     1559        -     1559        - wire bits
+       73        -       73        - public wires
+      142        -      142        - public wire bits
+        9        -        9        - ports
+       78        -       78        - port bits
+        -        -        -        - memories
+        -        -        -        - memory bits
+        -        -        -        - processes
+     1296  138.539     1296  138.539 cells
+      173   15.134      173   15.134   AND2x2_ASAP7_75t_R
+       21    1.837       21    1.837   AND3x1_ASAP7_75t_R
+        9    0.919        9    0.919   AND4x1_ASAP7_75t_R
+        1    0.117        1    0.117   AND5x1_ASAP7_75t_R
+       30    2.624       30    2.624   AO21x1_ASAP7_75t_R
+        8    1.166        8    1.166   AO221x1_ASAP7_75t_R
+        1    0.131        1    0.131   AO22x1_ASAP7_75t_R
+        5    0.583        5    0.583   AO32x1_ASAP7_75t_R
+        1    0.175        1    0.175   AOI211x1_ASAP7_75t_R
+       11    1.283       11    1.283   AOI21x1_ASAP7_75t_R
+        2    0.408        2    0.408   AOI221x1_ASAP7_75t_R
+       30    2.187       30    2.187   BUFx2_ASAP7_75t_R
+        1    0.146        1    0.146   BUFx6f_ASAP7_75t_R
+       86   25.078       86   25.078   DFFHQNx1_ASAP7_75t_R
+       91   18.575       91   18.575   FAx1_ASAP7_75t_R
+      119   15.615      119   15.615   HAxp5_ASAP7_75t_R
+      388   16.971      388   16.971   INVx1_ASAP7_75t_R
+       12     1.05       12     1.05   NAND2x1_ASAP7_75t_R
+        1     0.16        1     0.16   NAND3x1_ASAP7_75t_R
+       27    2.362       27    2.362   NOR2x1_ASAP7_75t_R
+        1     0.16        1     0.16   NOR3x1_ASAP7_75t_R
+       24    2.799       24    2.799   OA211x2_ASAP7_75t_R
+      101   10.308      101   10.308   OA21x2_ASAP7_75t_R
+        1    0.233        1    0.233   OA221x2_ASAP7_75t_R
+        2     0.35        2     0.35   OA222x2_ASAP7_75t_R
+        3    0.437        3    0.437   OA22x2_ASAP7_75t_R
+        5    1.094        5    1.094   OA31x2_ASAP7_75t_R
+       22    2.566       22    2.566   OAI21x1_ASAP7_75t_R
+       24      2.1       24      2.1   OR2x2_ASAP7_75t_R
+       34    2.974       34    2.974   OR3x1_ASAP7_75t_R
+       12    1.225       12    1.225   OR4x1_ASAP7_75t_R
+        3     0.35        3     0.35   OR5x1_ASAP7_75t_R
+        1    0.044        1    0.044   TIELOx1_ASAP7_75t_R
+       17    2.726       17    2.726   XNOR2x2_ASAP7_75t_R
+       29    4.651       29    4.651   XOR2x2_ASAP7_75t_R
+
+   Chip area for module '\exynos2600_npu_tile': 138.539160
+     of which used for sequential elements: 25.077600 (18.10%)
+
