@@ -10,8 +10,10 @@ from __future__ import annotations
 import base64
 import json
 import os
+import shutil
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -19,6 +21,7 @@ from pathlib import Path
 
 DEFAULT_API_BASE = "https://openroad-omnistudio.dileep12072024.workers.dev"
 UA = {"User-Agent": "OpenROAD-OmniStudio-Runner/1.0"}
+_RUNNER_STATUS = {"msg": "Connecting..."}
 
 
 def detect_env() -> tuple[str, Path, bool]:
@@ -119,6 +122,7 @@ def run_job(base: str, job_payload: dict, work_root: Path, orfs_root: Path, env_
         if st.value in done_stages:
             print(f"  [{idx}/6] {st.value}: already completed in checkpoint", flush=True)
             continue
+        _RUNNER_STATUS["msg"] = f"Running {st.value} ({idx}/6)..."
         print(f"  [{idx}/6] Running {st.value}...", flush=True)
         cmd = build_bwrap_orfs_command(rootfs, workdir, make_target=st.value, unshare_net=use_net_ns)
         proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=900)
@@ -167,6 +171,7 @@ def run_job(base: str, job_payload: dict, work_root: Path, orfs_root: Path, env_
         token=upload_token,
     )
     print(f"[job {job_id}] Completed! Layout renders, timing reports & GDSII sent to browser.", flush=True)
+    shutil.rmtree(workdir, ignore_errors=True)
 
 
 def main() -> None:
@@ -186,11 +191,32 @@ def main() -> None:
     orfs_root = Path("/opt/orfs_bundle")
 
     print(f"[runner] Connected ({env_label} · {cpus} CPU · {ram_gb} GB RAM) -> {base}", flush=True)
+
+    stop_hb = threading.Event()
+
+    def heartbeat_loop() -> None:
+        while not stop_hb.wait(10.0):
+            try:
+                req_json(
+                    f"{base}/v1/runners/{runner_id}/poll",
+                    {
+                        "env_label": env_label,
+                        "cpus": cpus,
+                        "ram_gb": ram_gb,
+                        "status_msg": _RUNNER_STATUS["msg"],
+                        "heartbeat_only": True,
+                    },
+                    token=runner_token,
+                )
+            except Exception:
+                pass
+
     queued_job = None
+    _RUNNER_STATUS["msg"] = "Installing OpenROAD toolchain (first run ~90s)..."
     try:
         first_res = req_json(
             f"{base}/v1/runners/{runner_id}/poll",
-            {"env_label": env_label, "cpus": cpus, "ram_gb": ram_gb},
+            {"env_label": env_label, "cpus": cpus, "ram_gb": ram_gb, "status_msg": _RUNNER_STATUS["msg"]},
             token=runner_token,
         )
         if first_res.get("has_job") and first_res.get("job"):
@@ -202,35 +228,44 @@ def main() -> None:
     except Exception:
         pass
 
-    ensure_orfs_and_pkg(orfs_root)
-    print("[runner] Ready — listening for runs from your browser (keep this cell running)", flush=True)
+    threading.Thread(target=heartbeat_loop, daemon=True).start()
 
-    if queued_job is not None:
-        run_job(base, queued_job, work_root, orfs_root, env_label)
-        if once:
-            return
+    try:
+        ensure_orfs_and_pkg(orfs_root)
+        _RUNNER_STATUS["msg"] = "Ready — listening for runs"
+        print("[runner] Ready — listening for runs from your browser (keep this cell running)", flush=True)
 
-    while True:
-        try:
-            res = req_json(
-                f"{base}/v1/runners/{runner_id}/poll",
-                {"env_label": env_label, "cpus": cpus, "ram_gb": ram_gb},
-                token=runner_token,
-            )
-            if res.get("has_job") and res.get("job"):
-                run_job(base, res["job"], work_root, orfs_root, env_label)
-                if once:
-                    break
-        except urllib.error.HTTPError as exc:
-            if exc.code == 401:
-                print("[runner] Unauthorized runner key.", file=sys.stderr)
-                sys.exit(1)
-            print(f"[runner] HTTP {exc.code}; retrying...", flush=True)
-        except Exception as exc:
-            print(f"[runner] Poll notice: {exc}", flush=True)
-        if once:
-            break
-        time.sleep(2.5)
+        if queued_job is not None:
+            run_job(base, queued_job, work_root, orfs_root, env_label)
+            _RUNNER_STATUS["msg"] = "Ready — listening for runs"
+            if once:
+                return
+
+        wait_deadline = time.monotonic() + 60.0
+        while True:
+            try:
+                res = req_json(
+                    f"{base}/v1/runners/{runner_id}/poll",
+                    {"env_label": env_label, "cpus": cpus, "ram_gb": ram_gb, "status_msg": _RUNNER_STATUS["msg"]},
+                    token=runner_token,
+                )
+                if res.get("has_job") and res.get("job"):
+                    run_job(base, res["job"], work_root, orfs_root, env_label)
+                    _RUNNER_STATUS["msg"] = "Ready — listening for runs"
+                    if once:
+                        break
+            except urllib.error.HTTPError as exc:
+                if exc.code == 401:
+                    print("[runner] Unauthorized runner key.", file=sys.stderr)
+                    sys.exit(1)
+                print(f"[runner] HTTP {exc.code}; retrying...", flush=True)
+            except Exception as exc:
+                print(f"[runner] Poll notice: {exc}", flush=True)
+            if once and time.monotonic() >= wait_deadline:
+                break
+            time.sleep(2.5)
+    finally:
+        stop_hb.set()
 
 
 if __name__ == "__main__":

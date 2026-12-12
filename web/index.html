@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230071e3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='system-ui,sans-serif' font-size='14' font-weight='700' fill='%23fff'%3EOR%3C/text%3E%3C/svg%3E" />
 <title>OpenROAD-OmniStudio</title>
 <style>
   :root {
@@ -637,7 +638,12 @@ async function ensureRunner(forceNew = false) {
 async function pollRunnerStatusOnce() {
   if (!state.runner?.runner_id) return;
   try {
-    const st = await fetch(`${apiBase()}/v1/runners/${encodeURIComponent(state.runner.runner_id)}`).then(r => r.json());
+    const r = await fetch(`${apiBase()}/v1/runners/${encodeURIComponent(state.runner.runner_id)}`);
+    if (r.status === 404) {
+      await ensureRunner(true);
+      return;
+    }
+    const st = await r.json();
     if (!st.ok) return;
     state.runnerOnline = Boolean(st.online);
     const dot = document.getElementById("runnerDot");
@@ -646,7 +652,11 @@ async function pollRunnerStatusOnce() {
       dot.classList.add("ok");
       const hw = st.cpus ? ` · ${st.cpus}c` : "";
       lbl.textContent = `${st.env_label || "Cloud"} Connected${hw}`;
-      document.getElementById("modalStatus").textContent = `Connected to ${st.env_label || "Cloud"} (${st.cpus || "?"} CPUs, ${st.ram_gb || "?"} GB RAM)`;
+      const detail = st.status_msg ? ` — ${st.status_msg}` : "";
+      document.getElementById("modalStatus").textContent = `Connected to ${st.env_label || "Cloud"} (${st.cpus || "?"} CPUs, ${st.ram_gb || "?"} GB RAM)${detail}`;
+      if (state.liveJob && state.liveJob.status !== "completed" && st.status_msg && !state.liveJob.hasStageOutput) {
+        document.getElementById("sourceBadge").textContent = `${st.env_label || "Cloud"}: ${st.status_msg}`;
+      }
       if (state.pendingRun) {
         state.pendingRun = false;
         document.getElementById("runnerModal").classList.remove("open");
@@ -711,6 +721,7 @@ async function dispatchJobToRunner() {
           ? `Live OpenROAD: ${st.current_stage} (${doneCount}/6)`
           : `Live OpenROAD: ${st.status || "running"}`;
         if (st.result?.metrics) {
+          state.liveJob.hasStageOutput = true;
           applyMetrics(
             st.result.metrics,
             st.status === "completed" ? `Live OpenROAD (${st.design_name} @ ${st.platform})` : statusMsg,

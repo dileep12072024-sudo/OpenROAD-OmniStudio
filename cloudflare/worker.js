@@ -69,46 +69,57 @@ export default {
         const auth = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         if (!timingSafeEqualStr(auth, runner.runner_token)) return json({ ok: false, error: "unauthorized" }, 401);
         const body = await request.json().catch(() => ({}));
-        runner.env_label = body.env_label || runner.env_label || "Cloud Runner";
-        runner.cpus = Number(body.cpus || runner.cpus || 0);
-        runner.ram_gb = Number(body.ram_gb || runner.ram_gb || 0);
-        runner.last_seen = Date.now();
+        const hbPrev = await env.ORSTUDIO_KV.get(`runner_hb:${runnerId}`, "json").catch(() => null);
+        const hbNext = {
+          env_label: body.env_label || hbPrev?.env_label || "Cloud Runner",
+          cpus: Number(body.cpus || hbPrev?.cpus || 0),
+          ram_gb: Number(body.ram_gb || hbPrev?.ram_gb || 0),
+          status_msg: body.status_msg ? String(body.status_msg).slice(0, 120) : (hbPrev?.status_msg || null),
+          last_seen: Date.now(),
+        };
+        await env.ORSTUDIO_KV.put(`runner_hb:${runnerId}`, JSON.stringify(hbNext), { expirationTtl: 86400 });
 
         let jobOut = null;
-        if (runner.pending_job_id) {
-          const jid = runner.pending_job_id;
-          runner.pending_job_id = null;
-          const jraw = await env.ORSTUDIO_KV.get(`job:${jid}`);
-          if (jraw) {
-            const job = JSON.parse(jraw);
-            job.claim_token = null;
-            job.upload_token = randomHex(24);
-            job.status = job.completed_stages?.length ? "resumed" : "claimed";
-            await env.ORSTUDIO_KV.put(`job:${jid}`, JSON.stringify(job), { expirationTtl: 86400 });
-            jobOut = {
-              job_id: jid,
-              upload_token: job.upload_token,
-              resume_token: job.resume_token,
-              spec: job.spec,
-              completed_stages: job.completed_stages || [],
-              has_checkpoint: Boolean(job.has_checkpoint),
-            };
+        if (!body.heartbeat_only) {
+          const queue = (await env.ORSTUDIO_KV.get(`runner_queue:${runnerId}`, "json").catch(() => null)) || [];
+          const pendingIds = Array.isArray(queue) ? queue : [];
+          if (pendingIds.length > 0) {
+            const jid = pendingIds.shift();
+            await env.ORSTUDIO_KV.put(`runner_queue:${runnerId}`, JSON.stringify(pendingIds), { expirationTtl: 86400 });
+            const jraw = await env.ORSTUDIO_KV.get(`job:${jid}`);
+            if (jraw) {
+              const job = JSON.parse(jraw);
+              job.claim_token = null;
+              job.upload_token = randomHex(24);
+              job.status = job.completed_stages?.length ? "resumed" : "claimed";
+              await env.ORSTUDIO_KV.put(`job:${jid}`, JSON.stringify(job), { expirationTtl: 86400 });
+              jobOut = {
+                job_id: jid,
+                upload_token: job.upload_token,
+                resume_token: job.resume_token,
+                spec: job.spec,
+                completed_stages: job.completed_stages || [],
+                has_checkpoint: Boolean(job.has_checkpoint),
+              };
+            }
           }
         }
-        await env.ORSTUDIO_KV.put(`runner:${runnerId}`, JSON.stringify(runner), { expirationTtl: 86400 });
         return json({ ok: true, has_job: Boolean(jobOut), job: jobOut });
       }
 
       if (!action && request.method === "GET") {
-        const online = runner.last_seen > 0 && (Date.now() - runner.last_seen) < 20000;
+        const hb = await env.ORSTUDIO_KV.get(`runner_hb:${runnerId}`, "json").catch(() => null);
+        const lastSeen = Number(hb?.last_seen || runner.last_seen || 0);
+        const online = lastSeen > 0 && (Date.now() - lastSeen) < 25000;
         return json({
           ok: true,
           runner_id: runner.runner_id,
           online,
-          env_label: runner.env_label,
-          cpus: runner.cpus,
-          ram_gb: runner.ram_gb,
-          last_seen: runner.last_seen,
+          env_label: hb?.env_label || runner.env_label || null,
+          cpus: hb?.cpus || runner.cpus || 0,
+          ram_gb: hb?.ram_gb || runner.ram_gb || 0,
+          status_msg: hb?.status_msg || runner.status_msg || null,
+          last_seen: lastSeen,
         });
       }
     }
@@ -148,8 +159,9 @@ export default {
         if (rraw) {
           const runner = JSON.parse(rraw);
           if (timingSafeEqualStr(String(body.runner_token), runner.runner_token)) {
-            runner.pending_job_id = jobId;
-            await env.ORSTUDIO_KV.put(`runner:${body.runner_id}`, JSON.stringify(runner), { expirationTtl: 86400 });
+            const queue = (await env.ORSTUDIO_KV.get(`runner_queue:${body.runner_id}`, "json").catch(() => null)) || [];
+            const nextQueue = Array.isArray(queue) ? [...queue, jobId] : [jobId];
+            await env.ORSTUDIO_KV.put(`runner_queue:${body.runner_id}`, JSON.stringify(nextQueue), { expirationTtl: 86400 });
             dispatched = true;
           }
         }
@@ -326,10 +338,11 @@ export default {
           body = await env.ORSTUDIO_KV.get(`artifact:${jobId}`, { type: "arrayBuffer" });
         }
         if (!body) return json({ ok: false, error: "artifact_not_found" }, 404);
+        const safeDesign = String(job.spec?.design_name || "design").replace(/[^A-Za-z0-9_.-]/g, "_");
         return new Response(body, {
           headers: {
             "Content-Type": "application/zip",
-            "Content-Disposition": `attachment; filename="${job.spec?.design_name || "design"}_${jobId}.zip"`,
+            "Content-Disposition": `attachment; filename="${safeDesign}_${jobId}.zip"`,
             ...CORS,
           },
         });
