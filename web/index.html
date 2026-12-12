@@ -62,16 +62,27 @@
   .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .btn.run { background: #137a4b; border-color: #137a4b; color: #fff; }
   .grid {
-    display: grid; grid-template-columns: 350px minmax(520px, 1fr) 390px; gap: 14px;
-    padding: 14px; max-width: 1720px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr; gap: 14px;
+    padding: 14px; max-width: 1580px; margin: 0 auto;
   }
-  @media (max-width: 1260px) { .grid { grid-template-columns: 1fr; } }
+  .screen-grid-editor {
+    display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px;
+  }
+  .screen-grid-output {
+    display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px;
+  }
+  body.mode-editor #outputScreen { display: none; }
+  body.mode-output #editorScreen { display: none; }
+  body.mode-split #editorScreen, body.mode-split #outputScreen { display: grid; }
+  @media (max-width: 1080px) {
+    .screen-grid-editor, .screen-grid-output { grid-template-columns: 1fr; }
+  }
   .card {
     background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
     box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden;
   }
   .card-head {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     padding: 10px 14px; background: var(--surface-2); border-bottom: 1px solid var(--border);
     font-size: 13px; font-weight: 700;
   }
@@ -83,13 +94,19 @@
     background: var(--surface); color: var(--text); font-size: 12.5px; font-family: inherit;
   }
   textarea.rtl {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
-    min-height: 185px; background: var(--code-bg); color: var(--code-text); resize: vertical;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.55;
+    min-height: 410px; background: var(--code-bg); color: var(--code-text); resize: vertical; tab-size: 2;
   }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
   .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .screen-switch {
+    display: inline-flex; padding: 3px; border-radius: 8px; background: var(--surface-2);
+    border: 1px solid var(--border); gap: 4px;
+  }
+  .screen-switch .btn { border: none; background: transparent; padding: 6px 12px; }
+  .screen-switch .btn.active { background: var(--accent); color: #fff; }
   canvas#dieCanvas {
-    width: 100%; height: 420px; border-radius: 6px; border: 1px solid var(--border); background: #0c141f; display: block;
+    width: 100%; height: 430px; border-radius: 6px; border: 1px solid var(--border); background: #0c141f; display: block;
   }
   .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   @media (max-width: 700px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
@@ -98,14 +115,14 @@
   .kpi strong { font-size: 17px; font-family: ui-monospace, monospace; }
   pre.out {
     margin: 0; background: var(--code-bg); color: var(--code-text); padding: 10px 12px; border-radius: 6px;
-    font-family: ui-monospace, monospace; font-size: 11.5px; max-height: 230px; overflow: auto; white-space: pre-wrap;
+    font-family: ui-monospace, monospace; font-size: 12px; min-height: 290px; max-height: 360px; overflow: auto; white-space: pre-wrap;
   }
   .finding { border-left: 3px solid var(--warn); background: var(--surface-2); padding: 7px 9px; border-radius: 4px; font-size: 11.5px; }
   .finding.HIGH, .finding.CRITICAL { border-left-color: var(--danger); }
   .muted { font-size: 11.5px; color: var(--muted); margin: 0; }
 </style>
 </head>
-<body>
+<body class="mode-editor">
   <header class="topbar">
     <div class="brand">
       <div class="badge">OR</div>
@@ -114,7 +131,13 @@
         <small>Zero-Install Cloudflare Workbench &bull; Hardened Sandbox Runner &bull; AI MCP Server</small>
       </div>
     </div>
+    <div class="screen-switch" role="tablist" aria-label="Workspace View">
+      <button class="btn active" id="btnScreenEditor" type="button">1. Code Editor</button>
+      <button class="btn" id="btnScreenOutput" type="button">2. Output Screen</button>
+      <button class="btn" id="btnScreenSplit" type="button">Split</button>
+    </div>
     <div class="pills">
+      <button class="btn run" id="btnTopRun" type="button">&#9654; Run (F9)</button>
       <span id="modePill" class="pill ok">Engine: checking...</span>
       <span id="lockPill" class="pill ok">Sandbox: --network=none &bull; --cap-drop=ALL</span>
       <button class="btn" id="btnTheme" type="button">Dark Mode</button>
@@ -122,104 +145,124 @@
   </header>
 
   <main class="grid">
-    <!-- LEFT: Declarative DesignSpec (Replaces brittle Makefiles) -->
-    <section class="card">
-      <div class="card-head">
-        <span>1. Typed DesignSpec &amp; RTL</span>
-        <select id="presetSel" style="width:auto; padding:3px 7px; font-size:11.5px;">
-          <option value="systolic_4x4">systolic_4x4 (AI Accelerator)</option>
-          <option value="alu_32">alu_32 (RISC-V ALU)</option>
-          <option value="spi_ctrl">spi_ctrl (SPI Master)</option>
-        </select>
-      </div>
-      <div class="card-body">
-        <div class="row2">
-          <label class="f">Design Name<input id="inDesign" value="systolic_4x4" /></label>
-          <label class="f">PDK / Platform
-            <select id="inPlatform">
-              <option value="sky130hd">sky130hd (130nm HD)</option>
-              <option value="sky130hs">sky130hs (130nm HS)</option>
-              <option value="nangate45">nangate45 (45nm)</option>
-              <option value="asap7">asap7 (7nm FinFET)</option>
-              <option value="ihp-sg13g2">ihp-sg13g2 (BiCMOS)</option>
-              <option value="gf180">gf180 (180nm)</option>
+    <!-- SCREEN 1: CODE EDITOR (Turbo C Style Clean Input Workspace) -->
+    <section id="editorScreen" class="screen-grid-editor">
+      <div class="card">
+        <div class="card-head">
+          <span>1A. Verilog RTL Code Editor</span>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <select id="presetSel" style="width:auto; padding:4px 8px; font-size:12px;">
+              <option value="systolic_4x4">systolic_4x4 (AI Accelerator)</option>
+              <option value="alu_32">alu_32 (RISC-V ALU)</option>
+              <option value="spi_ctrl">spi_ctrl (SPI Master)</option>
             </select>
-          </label>
-        </div>
-        <div class="row2">
-          <label class="f">Clock Period (ns)<input id="inClk" type="number" step="0.5" value="10.0" /></label>
-          <label class="f">Core Utilization (%)<input id="inUtil" type="number" min="10" max="90" value="45" /></label>
-        </div>
-        <div class="row2">
-          <label class="f">Place Density<input id="inDensity" type="number" step="0.05" min="0.1" max="0.95" value="0.60" /></label>
-          <label class="f">Routing Layer Adj.<input id="inRouteAdj" type="number" step="0.05" min="0" max="0.85" value="0.20" /></label>
-        </div>
-
-        <label class="f">Verilog RTL Source
-          <textarea id="inRtl" class="rtl"></textarea>
-        </label>
-
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn run" id="btnRunFlow" type="button">&#9654; Run RTL-to-GDS</button>
-          <button class="btn primary" id="btnGenBundle" type="button">Export ORFS Bundle</button>
-          <button class="btn" id="btnDiagnose" type="button">AI Diagnose QoR</button>
-          <button class="btn" id="btnColabJob" type="button">Colab Job Token</button>
-        </div>
-
-        <details>
-          <summary style="font-size:12px; font-weight:700; cursor:pointer;">Remote / Cloudflare Tunnel Compute Engine</summary>
-          <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
-            <label class="f">Backend URL (blank = Edge Browser Engine)<input id="inEndpoint" placeholder="https://your-tunnel.trycloudflare.com" /></label>
-            <label class="f">Session Bearer Token (Strong Lock)<input id="inToken" type="password" placeholder="Optional ORSTUDIO_TOKEN" /></label>
+            <button class="btn run" id="btnRunFlow" type="button">&#9654; Compile &amp; Run (F9)</button>
           </div>
-        </details>
+        </div>
+        <div class="card-body">
+          <textarea id="inRtl" class="rtl" spellcheck="false" aria-label="Verilog RTL Source"></textarea>
+          <p class="muted">Tip: Edit your Verilog above and press <strong>F9</strong> (or <strong>Ctrl+Enter</strong>) to switch directly to the Output Screen — press <strong>Esc</strong> to return here.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span>1B. Target Chip &amp; Run Target</span>
+        </div>
+        <div class="card-body">
+          <div class="row2">
+            <label class="f">Design Name<input id="inDesign" value="systolic_4x4" /></label>
+            <label class="f">PDK / Platform
+              <select id="inPlatform">
+                <option value="sky130hd">sky130hd (130nm HD)</option>
+                <option value="sky130hs">sky130hs (130nm HS)</option>
+                <option value="nangate45">nangate45 (45nm)</option>
+                <option value="asap7">asap7 (7nm FinFET)</option>
+                <option value="ihp-sg13g2">ihp-sg13g2 (BiCMOS)</option>
+                <option value="gf180">gf180 (180nm)</option>
+              </select>
+            </label>
+          </div>
+          <div class="row2">
+            <label class="f">Clock Period (ns)<input id="inClk" type="number" step="0.5" value="10.0" /></label>
+            <label class="f">Core Utilization (%)<input id="inUtil" type="number" min="10" max="90" value="45" /></label>
+          </div>
+          <div class="row2">
+            <label class="f">Place Density<input id="inDensity" type="number" step="0.05" min="0.1" max="0.95" value="0.60" /></label>
+            <label class="f">Routing Layer Adj.<input id="inRouteAdj" type="number" step="0.05" min="0" max="0.85" value="0.20" /></label>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; padding-top:4px;">
+            <button class="btn primary" id="btnGenBundle" type="button">Export ORFS Configs</button>
+            <button class="btn" id="btnDiagnose" type="button">AI Diagnose QoR</button>
+            <button class="btn" id="btnColabJob" type="button">Run Real OpenROAD in Colab</button>
+          </div>
+
+          <details>
+            <summary style="font-size:12px; font-weight:700; cursor:pointer;">Optional: Custom Backend URL / Bearer Token</summary>
+            <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
+              <label class="f">Backend URL (blank = current host)<input id="inEndpoint" placeholder="https://openroad-omnistudio.dileep12072024.workers.dev" /></label>
+              <label class="f">Session Bearer Token (Strong Lock)<input id="inToken" type="password" placeholder="Optional ORSTUDIO_TOKEN" /></label>
+            </div>
+          </details>
+
+          <div style="border-top:1px solid var(--border); padding-top:10px; font-size:12px; color:var(--muted); line-height:1.5;">
+            <strong>Quick Guide:</strong><br/>
+            &bull; <strong>Instant Preview:</strong> Click <em>Compile &amp; Run (F9)</em> for immediate browser timing/area/die layout.<br/>
+            &bull; <strong>Real GDSII Silicon:</strong> Click <em>Run Real OpenROAD in Colab</em>, copy the generated token into <code>colab/openroad_colab_runner.ipynb</code>, and download <code>.zip</code> from the Output Screen.
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- CENTER: Interactive Die Canvas (Fixes ORFS #4932 Web GUI roughness) -->
-    <section class="card">
-      <div class="card-head">
-        <span>2. Silicon Layout &amp; Telemetry Viewer</span>
-        <div class="tabs">
-          <button class="btn tab active" data-view="floorplan" type="button">Placement &amp; Die</button>
-          <button class="btn tab" data-view="congestion" type="button">RUDY Congestion</button>
-          <button class="btn tab" data-view="cts" type="button">CTS Clock Tree</button>
-          <button class="btn tab" data-view="timing" type="button">Critical Path</button>
+    <!-- SCREEN 2: OUTPUT SCREEN (Dedicated Fullscreen Results & Silicon View) -->
+    <section id="outputScreen" class="screen-grid-output">
+      <div class="card">
+        <div class="card-head">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button class="btn" id="btnBackEditor" type="button">&larr; Back to Editor (Esc)</button>
+            <span>2A. Silicon Layout &amp; Telemetry</span>
+          </div>
+          <div class="tabs">
+            <button class="btn tab active" data-view="floorplan" type="button">Placement &amp; Die</button>
+            <button class="btn tab" data-view="congestion" type="button">RUDY Congestion</button>
+            <button class="btn tab" data-view="cts" type="button">CTS Clock Tree</button>
+            <button class="btn tab" data-view="timing" type="button">Critical Path</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="kpi-row">
+            <div class="kpi"><small>WNS (Setup)</small><strong id="kWns">--</strong></div>
+            <div class="kpi"><small>Die Area</small><strong id="kArea">--</strong></div>
+            <div class="kpi"><small>Congestion</small><strong id="kCong">--</strong></div>
+            <div class="kpi"><small>Est. Power</small><strong id="kPow">--</strong></div>
+          </div>
+          <canvas id="dieCanvas" width="900" height="450"></canvas>
+          <p class="muted">
+            Fixes ORFS Web GUI #4932: crisp GCell grid boundaries, zero-click instant charts, and unified setup/hold diagnostics.
+          </p>
         </div>
       </div>
-      <div class="card-body">
-        <div class="kpi-row">
-          <div class="kpi"><small>WNS (Setup)</small><strong id="kWns">--</strong></div>
-          <div class="kpi"><small>Die Area</small><strong id="kArea">--</strong></div>
-          <div class="kpi"><small>Congestion</small><strong id="kCong">--</strong></div>
-          <div class="kpi"><small>Est. Power</small><strong id="kPow">--</strong></div>
-        </div>
-        <canvas id="dieCanvas" width="900" height="450"></canvas>
-        <p class="muted">
-          Fixes ORFS Web GUI #4932: crisp GCell grid boundaries, zero-click instant charts, and unified setup/hold diagnostics (`#12584` guard).
-        </p>
-      </div>
-    </section>
 
-    <!-- RIGHT: Generated ORFS Configs + Security Audit -->
-    <section class="card">
-      <div class="card-head">
-        <span>3. Footgun-Free ORFS Output &amp; Security Lock</span>
-      </div>
-      <div class="card-body">
-        <div class="tabs">
-          <button class="btn tab active" data-tab="config" type="button">config.mk + SDC</button>
-          <button class="btn tab" data-tab="sandbox" type="button">Hardened Sandbox</button>
-          <button class="btn tab" data-tab="audit" type="button">Security Audit / Colab Job</button>
-          <a class="btn run" id="btnDownloadArtifacts" style="display:none; text-decoration:none;" download>Download Silicon (.zip)</a>
+      <div class="card">
+        <div class="card-head">
+          <span>2B. Output Console, ORFS Files &amp; Silicon (.zip)</span>
         </div>
-        <pre id="rightConsole" class="out">Click "Run RTL-to-GDS" or "Export ORFS Bundle"...</pre>
+        <div class="card-body">
+          <div class="tabs">
+            <button class="btn tab active" data-tab="config" type="button">config.mk + SDC</button>
+            <button class="btn tab" data-tab="sandbox" type="button">Hardened Sandbox</button>
+            <button class="btn tab" data-tab="audit" type="button">Colab Job &amp; Security</button>
+            <a class="btn run" id="btnDownloadArtifacts" style="display:none; text-decoration:none;" download>Download Silicon (.zip)</a>
+          </div>
+          <pre id="rightConsole" class="out">Press F9 or click "Compile &amp; Run" to view generated output...</pre>
 
-        <div style="border-top:1px solid var(--border); padding-top:8px; display:flex; flex-direction:column; gap:6px;">
-          <strong style="font-size:12px;">ORFS Security Fixes Applied Here</strong>
-          <div class="finding HIGH"><strong>ORFS-SEC-001 Fixed:</strong> Positional <code>exec "$@"</code> replaces <code>$CMD_STR</code> shell string injection.</div>
-          <div class="finding HIGH"><strong>ORFS-SEC-002/004 Fixed:</strong> Defaults to <code>--network=none --cap-drop=ALL</code> with zero X11 FamilyWild cookie mount.</div>
-          <div class="finding"><strong>ORFS #4900 &amp; #4940 Fixed:</strong> Explicit <code>PLATFORM</code> + wired <code>fastroute_omni.tcl</code>.</div>
+          <div style="border-top:1px solid var(--border); padding-top:8px; display:flex; flex-direction:column; gap:6px;">
+            <strong style="font-size:12px;">ORFS Hardening &amp; Bugfixes Active</strong>
+            <div class="finding HIGH"><strong>ORFS-SEC-001 Fixed:</strong> Positional <code>exec "$@"</code> replaces <code>$CMD_STR</code> shell string injection.</div>
+            <div class="finding HIGH"><strong>ORFS-SEC-002/004 Fixed:</strong> Defaults to <code>--network=none --cap-drop=ALL</code> with opt-in X11.</div>
+            <div class="finding"><strong>ORFS #4900 &amp; #4940 Fixed:</strong> Explicit <code>PLATFORM</code> + wired <code>fastroute_omni.tcl</code> (upstream PR #4977).</div>
+          </div>
         </div>
       </div>
     </section>
@@ -444,8 +487,33 @@ document.getElementById("presetSel").addEventListener("change", e => {
   runFlowAction();
 });
 
-document.getElementById("btnRunFlow").addEventListener("click", runFlowAction);
-document.getElementById("btnGenBundle").addEventListener("click", () => { appState.rightTab = "config"; updateBundleConsole(); });
+function setScreenMode(mode) {
+  document.body.classList.remove("mode-editor", "mode-output", "mode-split");
+  document.body.classList.add(`mode-${mode}`);
+  document.getElementById("btnScreenEditor").classList.toggle("active", mode === "editor");
+  document.getElementById("btnScreenOutput").classList.toggle("active", mode === "output");
+  document.getElementById("btnScreenSplit").classList.toggle("active", mode === "split");
+  if (mode === "output" || mode === "split") drawSilicon();
+}
+
+document.getElementById("btnScreenEditor").addEventListener("click", () => setScreenMode("editor"));
+document.getElementById("btnScreenOutput").addEventListener("click", () => setScreenMode("output"));
+document.getElementById("btnScreenSplit").addEventListener("click", () => setScreenMode("split"));
+document.getElementById("btnBackEditor").addEventListener("click", () => setScreenMode("editor"));
+
+async function runAndOpenOutput() {
+  await runFlowAction();
+  setScreenMode("output");
+}
+
+document.getElementById("btnRunFlow").addEventListener("click", runAndOpenOutput);
+document.getElementById("btnTopRun").addEventListener("click", runAndOpenOutput);
+document.getElementById("btnGenBundle").addEventListener("click", () => {
+  appState.rightTab = "config";
+  document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === "config"));
+  updateBundleConsole();
+  setScreenMode("output");
+});
 document.getElementById("btnDiagnose").addEventListener("click", async () => {
   const spec = getSpec();
   let res = null;
@@ -455,8 +523,19 @@ document.getElementById("btnDiagnose").addEventListener("click", async () => {
     res = { wns_ns: m.wns_ns, recommendations: m.wns_ns < 0 ? [`Increase clock_period_ns above ${(spec.clock_period_ns - m.wns_ns + 0.4).toFixed(2)}ns`] : ["Timing clean; safe headroom."] };
   }
   appState.rightTab = "audit";
+  document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === "audit"));
   appState.lastAudit = res;
   updateBundleConsole();
+  setScreenMode("output");
+});
+
+window.addEventListener("keydown", (e) => {
+  if (e.key === "F9" || ((e.ctrlKey || e.metaKey) && e.key === "Enter")) {
+    e.preventDefault();
+    runAndOpenOutput();
+  } else if (e.key === "Escape" && document.body.classList.contains("mode-output")) {
+    setScreenMode("editor");
+  }
 });
 
 let jobPollTimer = null;
@@ -474,6 +553,8 @@ document.getElementById("btnColabJob").addEventListener("click", async () => {
   const spec = getSpec();
   const base = document.getElementById("inEndpoint").value.trim().replace(/\/$/, "") || (appState.backendOnline ? location.origin : "");
   appState.rightTab = "audit";
+  document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === "audit"));
+  setScreenMode("output");
   const dlBtn = document.getElementById("btnDownloadArtifacts");
   dlBtn.style.display = "none";
   if (jobPollTimer) { clearInterval(jobPollTimer); jobPollTimer = null; }
