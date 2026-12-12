@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 import sys
 import tempfile
@@ -131,12 +132,38 @@ class TestOpenROADOmniStudio(unittest.TestCase):
             # Replay same claim token -> rejected (one-use lock)
             replay = client.post(f"/v1/jobs/{jid}/claim", headers={"Authorization": f"Bearer {jtok}"})
             self.assertEqual(replay.status_code, 401)
+            rtok = claimed.json()["resume_token"]
+
+            # Stage progress + checkpoint + raw OpenROAD WebP image
+            from orstudio.compiler import package_artifact_zip, package_checkpoint_tar, restore_checkpoint_tar
+            work_sample = Path(tempfile.gettempdir()) / "orstudio_zip_test"
+            (work_sample / "results").mkdir(parents=True, exist_ok=True)
+            (work_sample / "results" / "3_place.odb").write_bytes(b"ODB_CHK")
+            (work_sample / "6_final.gds").write_bytes(b"GDS_PLACEHOLDER")
+            ckpt_b64 = package_checkpoint_tar(work_sample)
+            fake_webp = base64.b64encode(b"RIFF....WEBP").decode("ascii")
+            prog = client.post(
+                f"/v1/jobs/{jid}/progress",
+                headers={"Authorization": f"Bearer {utok}"},
+                json={"current_stage": "place", "checkpoint_b64": ckpt_b64, "report_images": {"final_all.webp": fake_webp}},
+            )
+            self.assertEqual(prog.status_code, 200)
+            self.assertEqual(prog.json()["completed_stages"], ["place"])
+            self.assertEqual(client.get(f"/v1/jobs/{jid}/images/final_all.webp").content, b"RIFF....WEBP")
+            self.assertEqual(client.get(f"/v1/jobs/{jid}/checkpoint.tar.gz").status_code, 200)
+
+            # Simulate 90-min Colab reset: resume mints fresh upload_token preserving completed stages
+            resumed = client.post(f"/v1/jobs/{jid}/resume", headers={"Authorization": f"Bearer {rtok}"})
+            self.assertEqual(resumed.status_code, 200)
+            self.assertEqual(resumed.json()["completed_stages"], ["place"])
+            utok = resumed.json()["upload_token"]
+
+            # Verify safe checkpoint restore helper
+            restore_dir = Path(tempfile.gettempdir()) / "orstudio_ckpt_restore"
+            restore_checkpoint_tar(restore_dir, ckpt_b64)
+            self.assertEqual((restore_dir / "results" / "3_place.odb").read_bytes(), b"ODB_CHK")
 
             # Submit report -> returns signed manifest and revokes upload token
-            from orstudio.compiler import package_artifact_zip
-            work_sample = Path(tempfile.gettempdir()) / "orstudio_zip_test"
-            work_sample.mkdir(exist_ok=True)
-            (work_sample / "6_final.gds").write_bytes(b"GDS_PLACEHOLDER")
             z_b64 = package_artifact_zip(work_sample, DesignSpec(design_name="alu_32"))
             rep = client.post(
                 f"/v1/jobs/{jid}/report",

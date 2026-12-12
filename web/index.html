@@ -53,30 +53,21 @@
   .pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); font-weight: 600; }
   .pill.ok { color: var(--ok); }
-  .pill.warn { color: var(--warn); }
-  .btn {
+  .btn, a.btn {
+    display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
     border: 1px solid var(--border); background: var(--surface); color: var(--text);
     padding: 7px 12px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;
   }
-  .btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .btn:hover, a.btn:hover { border-color: var(--accent); background: var(--accent-soft); }
   .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .btn.run { background: #137a4b; border-color: #137a4b; color: #fff; }
-  .grid {
-    display: grid; grid-template-columns: 1fr; gap: 14px;
-    padding: 14px; max-width: 1580px; margin: 0 auto;
-  }
-  .screen-grid-editor {
-    display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px;
-  }
-  .screen-grid-output {
-    display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px;
-  }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 14px; padding: 14px; max-width: 1580px; margin: 0 auto; }
+  .screen-grid-editor { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; }
+  .screen-grid-output { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; }
   body.mode-editor #outputScreen { display: none; }
   body.mode-output #editorScreen { display: none; }
   body.mode-split #editorScreen, body.mode-split #outputScreen { display: grid; }
-  @media (max-width: 1080px) {
-    .screen-grid-editor, .screen-grid-output { grid-template-columns: 1fr; }
-  }
+  @media (max-width: 1080px) { .screen-grid-editor, .screen-grid-output { grid-template-columns: 1fr; } }
   .card {
     background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
     box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden;
@@ -105,26 +96,33 @@
   }
   .screen-switch .btn { border: none; background: transparent; padding: 6px 12px; }
   .screen-switch .btn.active { background: var(--accent); color: #fff; }
-  canvas#dieCanvas {
-    width: 100%; height: 430px; border-radius: 6px; border: 1px solid var(--border); background: #0c141f; display: block;
-  }
   .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   @media (max-width: 700px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
   .kpi { background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; }
   .kpi small { display: block; font-size: 10.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
-  .kpi strong { font-size: 15px; font-family: ui-monospace, monospace; }
-  .stage-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; font-family: ui-monospace, monospace; }
-  .stage-tbl th, .stage-tbl td { border-bottom: 1px solid var(--border); padding: 5px 6px; text-align: left; }
-  .stage-tbl th { color: var(--muted); font-family: inherit; font-weight: 700; font-size: 11px; background: var(--surface-2); }
+  .kpi strong { font-size: 14.5px; font-family: ui-monospace, monospace; }
+  .viewport-box {
+    position: relative; width: 100%; height: 470px; border-radius: 6px; border: 1px solid var(--border);
+    background: #000000; overflow: hidden; cursor: grab; display: flex; align-items: center; justify-content: center;
+  }
+  .viewport-box:active { cursor: grabbing; }
+  .viewport-box img {
+    max-width: 100%; max-height: 100%; transform-origin: center center; pointer-events: none; user-select: none;
+  }
   .canvas-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
-  .canvas-bar label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
-  .canvas-bar input[type="checkbox"] { width: auto; }
+  .stage-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; font-family: ui-monospace, monospace; }
+  .stage-tbl th, .stage-tbl td { border-bottom: 1px solid var(--border); padding: 6px 7px; text-align: left; }
+  .stage-tbl th { color: var(--muted); font-family: inherit; font-weight: 700; font-size: 11px; background: var(--surface-2); }
   pre.out {
     margin: 0; background: var(--code-bg); color: var(--code-text); padding: 10px 12px; border-radius: 6px;
-    font-family: ui-monospace, monospace; font-size: 12px; min-height: 290px; max-height: 360px; overflow: auto; white-space: pre-wrap;
+    font-family: ui-monospace, monospace; font-size: 11.5px; min-height: 290px; max-height: 360px; overflow: auto; white-space: pre-wrap;
+  }
+  .colab-box {
+    border: 1px solid var(--border); background: var(--surface-2); border-radius: 6px; padding: 10px 12px;
+    display: flex; flex-direction: column; gap: 8px; font-size: 12px;
   }
   .finding { border-left: 3px solid var(--warn); background: var(--surface-2); padding: 7px 9px; border-radius: 4px; font-size: 11.5px; }
-  .finding.HIGH, .finding.CRITICAL { border-left-color: var(--danger); }
+  .finding.HIGH { border-left-color: var(--danger); }
   .muted { font-size: 11.5px; color: var(--muted); margin: 0; }
 </style>
 </head>
@@ -134,7 +132,7 @@
       <div class="badge">OR</div>
       <div>
         <h1>OpenROAD-OmniStudio</h1>
-        <small>Zero-Install Cloudflare Workbench &bull; Hardened Sandbox Runner &bull; AI MCP Server</small>
+        <small>Orchestration UI &bull; Hardened Sandbox &bull; Colab Reset-Proof Runner &bull; Raw OpenROAD Outputs</small>
       </div>
     </div>
     <div class="screen-switch" role="tablist" aria-label="Workspace View">
@@ -143,46 +141,45 @@
       <button class="btn" id="btnScreenSplit" type="button">Split</button>
     </div>
     <div class="pills">
-      <button class="btn run" id="btnTopRun" type="button">&#9654; Run (F9)</button>
+      <button class="btn run" id="btnTopRun" type="button">&#9654; Validate &amp; Prepare (F9)</button>
       <span id="modePill" class="pill ok">Engine: checking...</span>
-      <span id="lockPill" class="pill ok">Sandbox: --network=none &bull; --cap-drop=ALL</span>
       <button class="btn" id="btnTheme" type="button">Dark Mode</button>
     </div>
   </header>
 
   <main class="grid">
-    <!-- SCREEN 1: CODE EDITOR (Turbo C Style Clean Input Workspace) -->
+    <!-- SCREEN 1: CODE EDITOR (Turbo C Style Input Workspace) -->
     <section id="editorScreen" class="screen-grid-editor">
       <div class="card">
         <div class="card-head">
           <span>1A. Verilog RTL Code Editor</span>
           <div style="display:flex; gap:8px; align-items:center;">
             <select id="presetSel" style="width:auto; padding:4px 8px; font-size:12px;">
-              <option value="systolic_4x4">systolic_4x4 (AI Accelerator)</option>
               <option value="alu_32">alu_32 (RISC-V ALU)</option>
+              <option value="systolic_4x4">systolic_4x4 (MAC Unit)</option>
               <option value="spi_ctrl">spi_ctrl (SPI Master)</option>
             </select>
-            <button class="btn run" id="btnRunFlow" type="button">&#9654; Compile &amp; Run (F9)</button>
+            <button class="btn run" id="btnRunFlow" type="button">&#9654; Prepare Output (F9)</button>
           </div>
         </div>
         <div class="card-body">
           <textarea id="inRtl" class="rtl" spellcheck="false" aria-label="Verilog RTL Source"></textarea>
-          <p class="muted">Tip: Edit your Verilog above and press <strong>F9</strong> (or <strong>Ctrl+Enter</strong>) to switch directly to the Output Screen — press <strong>Esc</strong> to return here.</p>
+          <p class="muted">Edit Verilog RTL and press <strong>F9</strong> (or <strong>Ctrl+Enter</strong>) to switch to the Output Screen; press <strong>Esc</strong> to return here.</p>
         </div>
       </div>
 
       <div class="card">
         <div class="card-head">
-          <span>1B. Target Chip &amp; Run Target</span>
+          <span>1B. Typed DesignSpec &amp; Seamless Colab Launch</span>
         </div>
         <div class="card-body">
           <div class="row2">
-            <label class="f">Design Name<input id="inDesign" value="systolic_4x4" /></label>
+            <label class="f">Design Name<input id="inDesign" value="alu_32" /></label>
             <label class="f">PDK / Platform
               <select id="inPlatform">
+                <option value="nangate45">nangate45 (45nm)</option>
                 <option value="sky130hd">sky130hd (130nm HD)</option>
                 <option value="sky130hs">sky130hs (130nm HS)</option>
-                <option value="nangate45">nangate45 (45nm)</option>
                 <option value="asap7">asap7 (7nm FinFET)</option>
                 <option value="ihp-sg13g2">ihp-sg13g2 (BiCMOS)</option>
                 <option value="gf180">gf180 (180nm)</option>
@@ -190,7 +187,7 @@
             </label>
           </div>
           <div class="row2">
-            <label class="f">Clock Period (ns)<input id="inClk" type="number" step="0.5" value="10.0" /></label>
+            <label class="f">Clock Period (ns)<input id="inClk" type="number" step="0.5" value="4.5" /></label>
             <label class="f">Core Utilization (%)<input id="inUtil" type="number" min="10" max="90" value="45" /></label>
           </div>
           <div class="row2">
@@ -198,101 +195,107 @@
             <label class="f">Routing Layer Adj.<input id="inRouteAdj" type="number" step="0.05" min="0" max="0.85" value="0.20" /></label>
           </div>
 
-          <div style="display:flex; gap:8px; flex-wrap:wrap; padding-top:4px;">
-            <button class="btn primary" id="btnGenBundle" type="button">Export ORFS Configs</button>
-            <button class="btn" id="btnDiagnose" type="button">AI Diagnose QoR</button>
-            <button class="btn" id="btnColabJob" type="button">Run Real OpenROAD in Colab</button>
+          <div class="colab-box">
+            <strong>Run Unmodified OpenROAD on Your Google Colab (Zero Local Install)</strong>
+            <span class="muted">1. Click <em>Create Colab Job</em> to mint a one-use token (24h edge KV + stage checkpoints survive 90-min Colab resets).<br/>2. Click the direct Colab link below and paste your Job ID + Token.</span>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn primary" id="btnColabJob" type="button">1. Create Colab Job</button>
+              <a class="btn run" id="btnOpenColab" href="https://colab.research.google.com/github/dileep12072024-sudo/OpenROAD-OmniStudio/blob/main/colab/openroad_colab_runner.ipynb" target="_blank" rel="noopener">2. Open Google Colab Runner &#8599;</a>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn" id="btnGenBundle" type="button">View Generated config.mk + SDC</button>
+            <button class="btn" id="btnViewSample" type="button">Inspect Real OpenROAD Output</button>
           </div>
 
           <details>
-            <summary style="font-size:12px; font-weight:700; cursor:pointer;">Optional: Custom Backend URL / Bearer Token</summary>
+            <summary style="font-size:12px; font-weight:700; cursor:pointer;">Optional: Custom Backend URL / Bearer Token / Resume</summary>
             <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
               <label class="f">Backend URL (blank = current host)<input id="inEndpoint" placeholder="https://openroad-omnistudio.dileep12072024.workers.dev" /></label>
-              <label class="f">Session Bearer Token (Strong Lock)<input id="inToken" type="password" placeholder="Optional ORSTUDIO_TOKEN" /></label>
+              <label class="f">Session Bearer Token<input id="inToken" type="password" placeholder="Optional ORSTUDIO_TOKEN" /></label>
             </div>
           </details>
-
-          <div style="border-top:1px solid var(--border); padding-top:10px; font-size:12px; color:var(--muted); line-height:1.5;">
-            <strong>Quick Guide:</strong><br/>
-            &bull; <strong>Instant Preview:</strong> Click <em>Compile &amp; Run (F9)</em> for immediate browser timing/area/die layout.<br/>
-            &bull; <strong>Real GDSII Silicon:</strong> Click <em>Run Real OpenROAD in Colab</em>, copy the generated token into <code>colab/openroad_colab_runner.ipynb</code>, and download <code>.zip</code> from the Output Screen.
-          </div>
         </div>
       </div>
     </section>
 
-    <!-- SCREEN 2: OUTPUT SCREEN (Dedicated Fullscreen Results & Silicon View) -->
+    <!-- SCREEN 2: OUTPUT SCREEN (Raw Unmodified OpenROAD Renders & Verbatim Reports) -->
     <section id="outputScreen" class="screen-grid-output">
       <div class="card">
         <div class="card-head">
           <div style="display:flex; align-items:center; gap:8px;">
             <button class="btn" id="btnBackEditor" type="button">&larr; Back to Editor (Esc)</button>
-            <span>2A. Silicon Layout &amp; Telemetry</span>
+            <span>2A. Raw OpenROAD GUI Output</span>
           </div>
-          <div class="tabs">
-            <button class="btn tab active" data-view="floorplan" type="button">Placement &amp; Die</button>
-            <button class="btn tab" data-view="congestion" type="button">RUDY Congestion</button>
-            <button class="btn tab" data-view="cts" type="button">CTS Clock Tree</button>
-            <button class="btn tab" data-view="timing" type="button">Critical Path</button>
-          </div>
+          <span id="sourceBadge" class="pill ok">Verified OpenROAD Output (alu_32 @ nangate45)</span>
         </div>
         <div class="card-body">
           <div class="kpi-row">
             <div class="kpi"><small>Setup WNS / TNS</small><strong id="kWns">--</strong></div>
             <div class="kpi"><small>Hold WNS</small><strong id="kHold">--</strong></div>
             <div class="kpi"><small>Die / Cell Area</small><strong id="kArea">--</strong></div>
-            <div class="kpi"><small>StdCells / Depth</small><strong id="kCells">--</strong></div>
-            <div class="kpi"><small>Congestion (H/V)</small><strong id="kCong">--</strong></div>
-            <div class="kpi"><small>Est. Wirelength</small><strong id="kWire">--</strong></div>
-            <div class="kpi"><small>DRC / Antenna</small><strong id="kDrc">--</strong></div>
-            <div class="kpi"><small>Power (Int/Sw/Lk)</small><strong id="kPow">--</strong></div>
+            <div class="kpi"><small>StdCells / Fmax</small><strong id="kCells">--</strong></div>
+            <div class="kpi"><small>Congestion Overflow</small><strong id="kCong">--</strong></div>
+            <div class="kpi"><small>DRC Violations</small><strong id="kDrc">--</strong></div>
+            <div class="kpi"><small>Total Power</small><strong id="kPow">--</strong></div>
+            <div class="kpi"><small>ORFS Metric Keys</small><strong id="kKeys">--</strong></div>
           </div>
+
+          <div class="tabs" id="imageTabs"></div>
+
           <div class="canvas-bar">
-            <div style="display:flex; gap:10px; flex-wrap:wrap;">
-              <label><input type="checkbox" id="chkPdn" checked /> PDN Grid</label>
-              <label><input type="checkbox" id="chkRows" checked /> StdCell Rows</label>
-              <label><input type="checkbox" id="chkRoutes" checked /> Metal Tracks</label>
-              <span id="coordReadout" style="font-family:ui-monospace,monospace;">(0.0, 0.0) &mu;m</span>
-            </div>
+            <span id="imgCaption">Rendered directly by OpenROAD <code>save_images.tcl</code> (no synthetic shapes added).</span>
             <div style="display:flex; gap:6px; align-items:center;">
               <button class="btn" id="btnZoomIn" type="button" style="padding:3px 8px;">+</button>
               <button class="btn" id="btnZoomOut" type="button" style="padding:3px 8px;">-</button>
               <button class="btn" id="btnZoomFit" type="button" style="padding:3px 8px;">Fit</button>
-              <span id="sourceBadge" class="pill" style="font-size:11px; padding:2px 8px;">Browser Estimate</span>
+              <a class="btn" id="btnOpenImgRaw" href="./sample_alu32/final_all.webp" target="_blank" rel="noopener" style="padding:3px 8px;">Full Image &#8599;</a>
             </div>
           </div>
-          <canvas id="dieCanvas" width="900" height="440"></canvas>
-          <p class="muted">
-            Interactive OpenROAD view: drag to pan, scroll to zoom, toggle PDN/StdCell/Metal layers. Exact DRC, 441-key OpenSTA &amp; GDSII come from running in Colab.
-          </p>
+
+          <div class="viewport-box" id="viewportBox">
+            <img id="orImg" src="./sample_alu32/final_all.webp" alt="Raw OpenROAD Layout Render" />
+          </div>
         </div>
       </div>
 
       <div class="card">
         <div class="card-head">
-          <span>2B. Stage PPA Table, ORFS Files &amp; Silicon (.zip)</span>
+          <span>2B. OpenROAD Stage Logs, Reports &amp; Artifacts</span>
+          <a class="btn run" id="btnDownloadArtifacts" style="display:none;" download>Download Silicon (.zip)</a>
         </div>
         <div class="card-body">
           <div class="tabs">
-            <button class="btn tab active" data-tab="stages" type="button">6-Stage PPA</button>
+            <button class="btn tab active" data-tab="stages" type="button">6-Stage Status</button>
+            <button class="btn tab" data-tab="report" type="button">Raw 6_finish.rpt</button>
             <button class="btn tab" data-tab="config" type="button">config.mk + SDC</button>
-            <button class="btn tab" data-tab="sandbox" type="button">Hardened Sandbox</button>
-            <button class="btn tab" data-tab="audit" type="button">Colab Job &amp; Security</button>
-            <a class="btn run" id="btnDownloadArtifacts" style="display:none; text-decoration:none;" download>Download Silicon (.zip)</a>
+            <button class="btn tab" data-tab="colab" type="button">Colab Token / Resume</button>
           </div>
-          <div id="stageTableWrap" style="max-height:240px; overflow:auto; border:1px solid var(--border); border-radius:6px;">
+          <div id="stageTableWrap" style="max-height:280px; overflow:auto; border:1px solid var(--border); border-radius:6px;">
             <table class="stage-tbl">
-              <thead><tr><th>Stage</th><th>WNS (ns)</th><th>StdCells</th><th>Cong (%)</th><th>Status</th></tr></thead>
+              <thead><tr><th>Stage</th><th>WNS (ns)</th><th>StdCells</th><th>Status / Output</th></tr></thead>
               <tbody id="stageTbody"></tbody>
             </table>
           </div>
-          <pre id="rightConsole" class="out" style="display:none; min-height:240px;">Press F9 or click "Compile &amp; Run" to view generated output...</pre>
+          <pre id="rightConsole" class="out" style="display:none;"></pre>
+
+          <div id="colabLivePanel" class="colab-box" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong>Colab Runner Connection &amp; 90-Min Reset Recovery</strong>
+              <a class="btn run" href="https://colab.research.google.com/github/dileep12072024-sudo/OpenROAD-OmniStudio/blob/main/colab/openroad_colab_runner.ipynb" target="_blank" rel="noopener">Open Colab Notebook &#8599;</a>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn" id="btnCopyPair" type="button">Copy Job ID + Token</button>
+              <button class="btn" id="btnCopyResume" type="button">Copy Resume Token</button>
+            </div>
+            <pre id="colabCreds" class="out" style="min-height:140px; max-height:200px;"></pre>
+          </div>
 
           <div style="border-top:1px solid var(--border); padding-top:8px; display:flex; flex-direction:column; gap:6px;">
-            <strong style="font-size:12px;">ORFS Hardening &amp; Bugfixes Active</strong>
-            <div class="finding HIGH"><strong>ORFS-SEC-001 Fixed:</strong> Positional <code>exec "$@"</code> replaces <code>$CMD_STR</code> shell string injection.</div>
-            <div class="finding HIGH"><strong>ORFS-SEC-002/004 Fixed:</strong> Defaults to <code>--network=none --cap-drop=ALL</code> with opt-in X11.</div>
-            <div class="finding"><strong>ORFS #4900 &amp; #4940 Fixed:</strong> Explicit <code>PLATFORM</code> + wired <code>fastroute_omni.tcl</code> (upstream PR #4977).</div>
+            <strong style="font-size:12px;">ORFS Orchestration &amp; Hardening</strong>
+            <div class="finding HIGH"><strong>docker_shell Hardened (PR #4977):</strong> Positional <code>exec "$@"</code>, <code>--network=none</code>, opt-in <code>--x11</code>, host-relative <code>#4940</code> fix.</div>
+            <div class="finding"><strong>90-Min Colab Reset Proof:</strong> Edge KV stores per-stage <code>.odb</code> checkpoints for 24h; resume picks up from the last completed stage.</div>
           </div>
         </div>
       </div>
@@ -301,13 +304,13 @@
 
 <script>
 const PRESETS = {
+  alu_32: {
+    name: "alu_32", platform: "nangate45", clk: 4.5, util: 45, density: 0.60, adj: 0.20,
+    rtl: `module alu_32 (\n  input clk, rst_n,\n  input [2:0] op,\n  input [31:0] a, b,\n  output reg [31:0] y\n);\n  reg [31:0] comb;\n  always @(*) begin\n    case (op)\n      3'd0: comb = a + b;\n      3'd1: comb = a - b;\n      3'd2: comb = a & b;\n      3'd3: comb = a | b;\n      3'd4: comb = a ^ b;\n      default: comb = a + 32'd1;\n    endcase\n  end\n  always @(posedge clk) begin\n    if (!rst_n) y <= 32'd0;\n    else y <= comb;\n  end\nendmodule`
+  },
   systolic_4x4: {
     name: "systolic_4x4", platform: "sky130hd", clk: 10.0, util: 45, density: 0.60, adj: 0.20,
     rtl: `module systolic_4x4 (\n  input wire clk, rst_n,\n  input wire [7:0] a, b,\n  output reg [19:0] acc\n);\n  always @(posedge clk) begin\n    if (!rst_n) acc <= 20'd0;\n    else acc <= acc + (a * b);\n  end\nendmodule`
-  },
-  alu_32: {
-    name: "alu_32", platform: "nangate45", clk: 4.5, util: 55, density: 0.65, adj: 0.25,
-    rtl: `module alu_32 (\n  input wire clk, op,\n  input wire [31:0] rs1, rs2,\n  output reg [31:0] rd\n);\n  always @(posedge clk) begin\n    rd <= op ? (rs1 + rs2) : (rs1 ^ rs2);\n  end\nendmodule`
   },
   spi_ctrl: {
     name: "spi_ctrl", platform: "asap7", clk: 2.0, util: 40, density: 0.55, adj: 0.15,
@@ -315,23 +318,34 @@ const PRESETS = {
   }
 };
 
-const PROFILE = {
-  sky130hd: { area: 6.26, delay: 115, wire: 1.12 },
-  sky130hs: { area: 7.50, delay: 85, wire: 1.15 },
-  nangate45: { area: 1.33, delay: 42, wire: 0.95 },
-  asap7: { area: 0.145, delay: 19, wire: 0.85 },
-  "ihp-sg13g2": { area: 5.44, delay: 92, wire: 1.08 },
-  gf180: { area: 15.80, delay: 185, wire: 1.25 }
+const IMG_LABELS = {
+  "final_all.webp": "Full Chip",
+  "final_routing.webp": "Routing",
+  "final_placement.webp": "Placement",
+  "final_congestion.webp": "Congestion",
+  "final_clocks.webp": "Clock Nets",
+  "cts_default_core_clk.webp": "CTS Tree",
+  "final_ir_drop.webp": "IR Drop",
+  "final_resizer.webp": "Resizer",
+  "final_worst_path.webp": "Worst Path",
 };
 
-let appState = { view: "floorplan", rightTab: "stages", lastResult: null, backendOnline: false, zoom: 1, panX: 0, panY: 0 };
+let appState = {
+  rightTab: "stages",
+  sampleSummary: null,
+  sampleReport: "",
+  liveJob: null,
+  activeImageUrl: "./sample_alu32/final_all.webp",
+  zoom: 1, panX: 0, panY: 0,
+  backendOnline: false,
+};
 
 function getSpec() {
   return {
     design_name: document.getElementById("inDesign").value.trim() || "design_top",
     platform: document.getElementById("inPlatform").value,
     clock_port: "clk",
-    clock_period_ns: parseFloat(document.getElementById("inClk").value) || 10.0,
+    clock_period_ns: parseFloat(document.getElementById("inClk").value) || 4.5,
     core_utilization: parseInt(document.getElementById("inUtil").value, 10) || 45,
     place_density: parseFloat(document.getElementById("inDensity").value) || 0.60,
     routing_layer_adjustment: parseFloat(document.getElementById("inRouteAdj").value) || 0.20,
@@ -339,299 +353,186 @@ function getSpec() {
   };
 }
 
-function browserFallbackFlow(spec) {
-  const src = spec.verilog_source || "";
-  const alwaysCnt = (src.match(/\balways\b/g) || []).length;
-  const assignCnt = (src.match(/\bassign\b/g) || []).length;
-  const mulCnt = (src.match(/\*/g) || []).length;
-  const addCnt = (src.match(/\+/g) || []).length;
-  const stdcells = Math.max(180, alwaysCnt * 85 + assignCnt * 24 + mulCnt * 420 + addCnt * 75);
-  const depth = Math.max(5, Math.min(26, 5 + mulCnt * 3 + addCnt + alwaysCnt));
-  const p = PROFILE[spec.platform] || PROFILE.sky130hd;
-  const cellArea = +(stdcells * p.area).toFixed(2);
-  const dieArea = +(cellArea / (spec.core_utilization / 100) * 1.08).toFixed(2);
-  const critNs = +((depth * p.delay * p.wire * (1 + Math.max(0, spec.place_density - 0.65) * 0.45)) / 1000).toFixed(3);
-  const wnsNs = +(spec.clock_period_ns - critNs).toFixed(3);
-  const tnsNs = +(Math.min(0, wnsNs * Math.max(1, Math.floor(depth / 2)))).toFixed(3);
-  const holdWns = +(0.085 - Math.max(0, (spec.routing_layer_adjustment - 0.5) * 0.04)).toFixed(3);
-  const cong = +Math.min(99, Math.max(3, spec.place_density * 48 + spec.routing_layer_adjustment * 42)).toFixed(1);
-  const powerMw = +((stdcells * (1000 / Math.max(0.5, spec.clock_period_ns)) * p.delay) / 1e6).toFixed(3);
-  const wireUm = Math.round(stdcells * Math.sqrt(dieArea) * 0.14);
-  const drc = cong > 82 ? Math.round((cong - 80) * 2) : 0;
-  const stages = [
-    { stage: "1_synth", wns_ns: +(wnsNs * 1.08).toFixed(3), stdcells, congestion_pct: 0.0, status: "estimated" },
-    { stage: "2_floorplan", wns_ns: +(wnsNs * 1.04).toFixed(3), stdcells, congestion_pct: 0.0, status: "estimated" },
-    { stage: "3_place", wns_ns: +(wnsNs * 0.94).toFixed(3), stdcells: Math.round(stdcells * 1.04), congestion_pct: +(cong * 0.45).toFixed(1), status: "estimated" },
-    { stage: "4_cts", wns_ns: +(wnsNs * 0.90).toFixed(3), stdcells: Math.round(stdcells * 1.09), congestion_pct: +(cong * 0.65).toFixed(1), status: "estimated" },
-    { stage: "5_route", wns_ns: wnsNs, stdcells: Math.round(stdcells * 1.12), congestion_pct: cong, status: "estimated" },
-    { stage: "6_finish", wns_ns: wnsNs, stdcells: Math.round(stdcells * 1.12), congestion_pct: cong, status: drc === 0 ? "clean" : `${drc} DRC` },
-  ];
-  return {
-    ok: true,
-    backend: "cloudflare_edge_browser_engine",
-    stages,
-    metrics: {
-      stdcells, logic_depth: depth, cell_area_um2: cellArea, die_area_um2: dieArea,
-      critical_path_ns: critNs, wns_ns: wnsNs, tns_ns: tnsNs, hold_wns_ns: holdWns,
-      congestion_pct: cong, wirelength_um: wireUm, drc_violations: drc, total_power_mw: powerMw,
-    }
-  };
+function getApiBase() {
+  const custom = document.getElementById("inEndpoint").value.trim().replace(/\/$/, "");
+  return custom || (appState.backendOnline ? location.origin : "");
 }
 
-async function apiCall(tool, args) {
-  const customBase = document.getElementById("inEndpoint").value.trim().replace(/\/$/, "");
-  const base = customBase || (appState.backendOnline ? location.origin : "");
-  if (!base) return null;
-  const headers = { "Content-Type": "application/json" };
-  const tok = document.getElementById("inToken").value.trim();
-  if (tok) headers["Authorization"] = `Bearer ${tok}`;
-  const res = await fetch(`${base}/v1/tools/${encodeURIComponent(tool)}`, { method: "POST", headers, body: JSON.stringify(args) });
-  if (!res.ok) return null;
-  return await res.json();
+function applyImageTransform() {
+  const img = document.getElementById("orImg");
+  img.style.transform = `translate(${appState.panX}px, ${appState.panY}px) scale(${appState.zoom})`;
 }
 
-function drawSilicon() {
-  const c = document.getElementById("dieCanvas");
-  const ctx = c.getContext("2d");
-  const W = c.width, H = c.height;
-  ctx.fillStyle = "#10161e";
-  ctx.fillRect(0, 0, W, H);
+function setActiveImage(url) {
+  appState.activeImageUrl = url;
+  appState.zoom = 1; appState.panX = 0; appState.panY = 0;
+  document.getElementById("orImg").src = url;
+  document.getElementById("btnOpenImgRaw").href = url;
+  applyImageTransform();
+}
 
-  const spec = getSpec();
-  const res = appState.lastResult || browserFallbackFlow(spec);
-  const m = res.metrics;
-  const showPdn = document.getElementById("chkPdn").checked;
-  const showRows = document.getElementById("chkRows").checked;
-  const showRoutes = document.getElementById("chkRoutes").checked;
-
-  ctx.save();
-  ctx.translate(W / 2 + appState.panX, H / 2 + appState.panY);
-  ctx.scale(appState.zoom, appState.zoom);
-  ctx.translate(-W / 2, -H / 2);
-
-  const pad = 42, dw = W - pad * 2, dh = H - pad * 2;
-  const sideUm = Math.sqrt(m.die_area_um2 || 4000);
-  // Die boundary & Core Ring
-  ctx.strokeStyle = "#4b83b8";
-  ctx.lineWidth = 1.8;
-  ctx.strokeRect(pad, pad, dw, dh);
-
-  const margin = 24;
-  const cx = pad + margin, cy = pad + margin, cw = dw - margin * 2, ch = dh - margin * 2;
-  ctx.strokeStyle = "#4c5c70";
-  ctx.setLineDash([5, 4]);
-  ctx.strokeRect(cx, cy, cw, ch);
-  ctx.setLineDash([]);
-
-  // Standard-cell VDD/GND site rows
-  if (showRows) {
-    ctx.strokeStyle = "rgba(100,116,139,0.22)";
-    ctx.lineWidth = 0.8;
-    const rowCount = 24;
-    for (let i = 1; i < rowCount; i++) {
-      const y = cy + (i * ch) / rowCount;
-      ctx.beginPath(); ctx.moveTo(cx, y); ctx.lineTo(cx + cw, y); ctx.stroke();
-    }
-  }
-
-  // PDN Power Straps (M4 vertical + M5 horizontal muted red/amber)
-  if (showPdn) {
-    ctx.strokeStyle = "rgba(180, 120, 60, 0.28)";
-    ctx.lineWidth = 2.5;
-    for (let i = 1; i <= 6; i++) {
-      const x = cx + (i * cw) / 7;
-      ctx.beginPath(); ctx.moveTo(x, pad + 4); ctx.lineTo(x, H - pad - 4); ctx.stroke();
-    }
-    for (let j = 1; j <= 3; j++) {
-      const y = cy + (j * ch) / 4;
-      ctx.beginPath(); ctx.moveTo(pad + 4, y); ctx.lineTo(W - pad - 4, y); ctx.stroke();
-    }
-  }
-
-  // Perimeter I/O Pins
-  const ioNames = ["clk", "rst", "in[0]", "in[3]", "in[7]", "op[0]", "op[1]", "out[0]", "out[7]", "out[15]"];
-  for (let i = 0; i < 16; i++) {
-    const px = cx + (i + 0.5) * (cw / 16);
-    ctx.fillStyle = i === 0 ? "#d99b26" : "#6c8ba8";
-    ctx.fillRect(px - 3, pad - 5, 6, 9);
-    ctx.fillRect(px - 3, H - pad - 4, 6, 9);
-    if (i < ioNames.length && i % 2 === 0) {
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "9px ui-monospace, monospace";
-      ctx.fillText(ioNames[i], px - 8, pad - 9);
-    }
-  }
-
-  if (appState.view === "floorplan") {
-    // Detailed row-aligned stdcells (Flip-Flops vs Combinational) + Metal tracks
-    const rowCount = 24;
-    const rowH = ch / rowCount;
-    for (let r = 0; r < rowCount; r++) {
-      let xCur = cx + 2;
-      let idx = 0;
-      while (xCur < cx + cw - 12) {
-        const h = ((r * 37 + idx * 53 + spec.design_name.length * 11) % 100) / 100;
-        const w = 6 + ((r * 13 + idx * 7) % 16);
-        if (h < spec.place_density) {
-          const isFF = h < 0.14;
-          ctx.fillStyle = isFF ? "#c5892b" : (h < 0.42 ? "#356a99" : "#2c7a5b");
-          ctx.fillRect(xCur, cy + r * rowH + 1.5, Math.min(w, cx + cw - xCur - 2), rowH - 3);
-        }
-        xCur += w + 3;
-        idx++;
-      }
-    }
-    if (showRoutes) {
-      ctx.strokeStyle = "rgba(148, 184, 218, 0.25)";
-      ctx.lineWidth = 1;
-      for (let i = 0; i < 28; i++) {
-        const x1 = cx + ((i * 73) % Math.floor(cw));
-        const y1 = cy + ((i * 41) % Math.floor(ch));
-        const x2 = cx + (((i + 5) * 97) % Math.floor(cw));
-        const y2 = cy + (((i + 3) * 67) % Math.floor(ch));
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y1); ctx.lineTo(x2, y2); ctx.stroke();
-      }
-    }
-  } else if (appState.view === "congestion") {
-    const cols = 16, rows = 9;
-    const gw = cw / cols, gh = ch / rows;
-    let peakVal = 0, peakX = 0, peakY = 0;
-    for (let r = 0; r < rows; r++) {
-      for (let col = 0; col < cols; col++) {
-        const dist = Math.hypot(col - cols / 2, r - rows / 2) / 9;
-        const val = Math.max(0.05, Math.min(1.0, (m.congestion_pct / 100) * (1.25 - dist * 0.7)));
-        if (val > peakVal) { peakVal = val; peakX = cx + col * gw; peakY = cy + r * gh; }
-        ctx.fillStyle = val > 0.75 ? "rgba(185,55,55,0.62)" : (val > 0.45 ? "rgba(185,120,30,0.52)" : "rgba(47,133,90,0.34)");
-        ctx.fillRect(cx + col * gw, cy + r * gh, gw, gh);
-        ctx.strokeStyle = "rgba(203,213,225,0.32)";
-        ctx.lineWidth = 0.8;
-        ctx.strokeRect(cx + col * gw, cy + r * gh, gw, gh);
-      }
-    }
-    ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2;
-    ctx.strokeRect(peakX, peakY, gw, gh);
-    ctx.fillStyle = "#fde68a"; ctx.font = "bold 10px ui-monospace, monospace";
-    ctx.fillText(`Peak RUDY ${(peakVal * 100).toFixed(0)}%`, peakX + 4, peakY + 13);
-  } else if (appState.view === "cts") {
-    const rootX = cx + (cw / 32), rootY = pad;
-    const hubY = cy + ch * 0.16;
-    const l1 = [[cx + cw * 0.25, cy + ch * 0.46], [cx + cw * 0.75, cy + ch * 0.46]];
-    ctx.strokeStyle = "#5b9bd5"; ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.moveTo(rootX, rootY); ctx.lineTo(W / 2, rootY); ctx.lineTo(W / 2, hubY); ctx.stroke();
-    for (const [bx, by] of l1) {
-      ctx.beginPath(); ctx.moveTo(W / 2, hubY); ctx.lineTo(bx, hubY); ctx.lineTo(bx, by); ctx.stroke();
-      for (const dy of [-ch * 0.22, ch * 0.22]) {
-        for (const dx of [-cw * 0.13, cw * 0.13]) {
-          const sx = bx + dx, sy = by + dy;
-          ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(sx, by); ctx.lineTo(sx, sy); ctx.stroke();
-          ctx.fillStyle = "#c5892b"; ctx.fillRect(sx - 5, sy - 5, 10, 10);
-          ctx.fillStyle = "#cbd5e1"; ctx.font = "9px ui-monospace, monospace";
-          ctx.fillText("FF", sx + 7, sy + 3);
-        }
-      }
-      ctx.fillStyle = "#4b83b8"; ctx.fillRect(bx - 6, by - 6, 12, 12);
-      ctx.fillStyle = "#e2e8f0"; ctx.font = "9px ui-monospace, monospace";
-      ctx.fillText("CLKBUF_X8", bx + 8, by + 3);
-    }
-    ctx.fillStyle = "#d99b26"; ctx.beginPath(); ctx.arc(rootX, rootY, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillText("clk root (0 ps)", rootX + 9, rootY + 11);
-  } else {
-    const nodes = [
-      { x: cx + 48, y: cy + ch * 0.74, lbl: "Launch FF (0.00ns)" },
-      { x: cx + cw * 0.29, y: cy + ch * 0.34, lbl: "NAND2_X2 (+0.28ns)" },
-      { x: cx + cw * 0.57, y: cy + ch * 0.61, lbl: "FA_X1 (+0.64ns)" },
-      { x: cx + cw * 0.85, y: cy + ch * 0.24, lbl: `Capture FF (WNS ${m.wns_ns}ns)` },
-    ];
-    ctx.strokeStyle = m.wns_ns < 0 ? "#dc2626" : "#2f9e66";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    nodes.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-    ctx.stroke();
-    nodes.forEach((p, i) => {
-      ctx.fillStyle = i === 0 || i === nodes.length - 1 ? "#c5892b" : "#4b83b8";
-      ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 10.5px ui-monospace, monospace";
-      ctx.fillText(p.lbl, p.x + 10, p.y - 6);
+function renderImageTabs(items) {
+  const wrap = document.getElementById("imageTabs");
+  wrap.innerHTML = "";
+  items.forEach((it, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn tab" + (idx === 0 ? " active" : "");
+    btn.textContent = it.label;
+    btn.addEventListener("click", () => {
+      wrap.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      setActiveImage(it.url);
     });
-  }
-
-  // Scale Bar (um)
-  ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
-  const barPx = 80;
-  const barUm = ((barPx / cw) * sideUm).toFixed(1);
-  ctx.beginPath(); ctx.moveTo(W - pad - barPx, H - 18); ctx.lineTo(W - pad, H - 18); ctx.stroke();
-  ctx.fillStyle = "#cbd5e1"; ctx.font = "10.5px ui-monospace, monospace";
-  ctx.fillText(`${barUm} um`, W - pad - barPx, H - 23);
-
-  ctx.restore();
-
-  ctx.fillStyle = "#e2e8f0";
-  ctx.font = "bold 12px ui-monospace, monospace";
-  ctx.fillText(`${spec.design_name} • ${spec.platform} • ${m.stdcells} stdcells • ${sideUm.toFixed(1)}x${sideUm.toFixed(1)} um • ${appState.view.toUpperCase()}`, 14, 20);
+    wrap.appendChild(btn);
+  });
+  if (items.length) setActiveImage(items[0].url);
 }
 
-function updateBundleConsole() {
-  const spec = getSpec();
-  const isStages = appState.rightTab === "stages";
-  document.getElementById("stageTableWrap").style.display = isStages ? "block" : "none";
-  const el = document.getElementById("rightConsole");
-  el.style.display = isStages ? "none" : "block";
-  if (isStages) {
-    const stages = appState.lastResult?.stages || browserFallbackFlow(spec).stages || [];
-    const tb = document.getElementById("stageTbody");
-    tb.innerHTML = stages.map(s => `<tr><td>${s.stage}</td><td>${s.wns_ns ?? "--"}</td><td>${s.stdcells ?? "--"}</td><td>${s.congestion_pct ?? 0}%</td><td>${s.status || "ok"}</td></tr>`).join("");
-    return;
-  }
-  if (appState.rightTab === "config") {
-    el.textContent = `# config.mk (ORFS #4900 & #4940 safe)\nexport DESIGN_NAME = ${spec.design_name}\nexport PLATFORM = ${spec.platform}\nexport CORE_UTILIZATION = ${spec.core_utilization}\nexport PLACE_DENSITY = ${spec.place_density}\nexport FASTROUTE_TCL = $(WORK_HOME)/fastroute_omni.tcl\n\n# constraints.sdc\ncreate_clock -name core_clk -period ${spec.clock_period_ns.toFixed(3)} [get_ports clk]\nset_input_delay ${(spec.clock_period_ns * 0.2).toFixed(3)} -clock core_clk [all_inputs]\n\n# fastroute_omni.tcl\nset_global_routing_layer_adjustment * ${spec.routing_layer_adjustment.toFixed(2)}`;
-  } else if (appState.rightTab === "sandbox") {
-    el.textContent = `docker run --rm --init \\\n  --cap-drop=ALL --security-opt=no-new-privileges \\\n  --pids-limit=512 --memory=4g --cpus=2.0 \\\n  --network=none \\\n  -v "$PWD:/work:rw" openroad/orfs:latest \\\n  bash -euo pipefail -c 'exec "$@"' -- make DESIGN_CONFIG=/work/config.mk`;
-  } else {
-    el.textContent = JSON.stringify(appState.lastAudit || { note: "Connect backend or click 'Run Real OpenROAD in Colab' for signed 441-key OpenROAD output." }, null, 2);
-  }
-}
-
-function applyMetricsToUi(m, sourceLabel = "Browser Estimate") {
+function applyMetrics(m, badgeText, stages) {
   document.getElementById("kWns").textContent = `${m.wns_ns >= 0 ? "+" : ""}${m.wns_ns} / ${m.tns_ns ?? 0} ns`;
   document.getElementById("kWns").style.color = m.wns_ns >= 0 ? "var(--ok)" : "var(--danger)";
   document.getElementById("kHold").textContent = m.hold_wns_ns !== undefined ? `${m.hold_wns_ns >= 0 ? "+" : ""}${m.hold_wns_ns} ns` : "--";
-  document.getElementById("kArea").textContent = `${m.die_area_um2} / ${m.cell_area_um2 ?? "--"}`;
-  document.getElementById("kCells").textContent = `${m.stdcells ?? "--"} / d=${m.logic_depth ?? "--"}`;
-  document.getElementById("kCong").textContent = `${m.congestion_pct}%`;
-  document.getElementById("kWire").textContent = m.wirelength_um !== undefined ? `${m.wirelength_um} um` : "--";
+  document.getElementById("kArea").textContent = `${m.die_area_um2 ?? "--"} / ${m.cell_area_um2 ?? "--"}`;
+  document.getElementById("kCells").textContent = `${m.stdcells ?? "--"}${m.fmax_mhz ? " / " + m.fmax_mhz + "MHz" : ""}`;
+  document.getElementById("kCong").textContent = `${m.congestion_pct ?? 0}%`;
   document.getElementById("kDrc").textContent = `${m.drc_violations ?? 0} DRC`;
-  document.getElementById("kPow").textContent = `${m.total_power_mw} mW`;
-  document.getElementById("sourceBadge").textContent = sourceLabel;
-  drawSilicon();
+  document.getElementById("kPow").textContent = `${m.total_power_mw ?? "--"} mW`;
+  document.getElementById("kKeys").textContent = `${m.raw_orfs_metric_keys ?? "--"}`;
+  document.getElementById("sourceBadge").textContent = badgeText;
+
+  const tb = document.getElementById("stageTbody");
+  tb.innerHTML = (stages || []).map(s => `<tr><td>${s.stage}</td><td>${s.wns_ns ?? "--"}</td><td>${s.stdcells ?? "--"}</td><td>${s.notes || s.status || "completed"}</td></tr>`).join("");
 }
 
-async function runFlowAction() {
+function updateRightTab() {
   const spec = getSpec();
-  let res = null;
-  try { res = await apiCall("or_run_flow", { spec, prefer_native: true }); } catch {}
-  const isReal = Boolean(res && res.ok && res.backend !== "analytical_simulator");
-  if (!res || !res.ok) res = browserFallbackFlow(spec);
-  appState.lastResult = res;
-  applyMetricsToUi(res.metrics, isReal ? "Live OpenROAD" : "Browser Estimate");
-  updateBundleConsole();
+  const isStages = appState.rightTab === "stages";
+  const isColab = appState.rightTab === "colab";
+  document.getElementById("stageTableWrap").style.display = isStages ? "block" : "none";
+  document.getElementById("colabLivePanel").style.display = isColab ? "flex" : "none";
+  const el = document.getElementById("rightConsole");
+  el.style.display = (isStages || isColab) ? "none" : "block";
+
+  if (appState.rightTab === "config") {
+    el.textContent = `# config.mk (ORFS #4900 & #4940 safe)\nexport DESIGN_NAME = ${spec.design_name}\nexport PLATFORM = ${spec.platform}\nexport CORE_UTILIZATION = ${spec.core_utilization}\nexport PLACE_DENSITY = ${spec.place_density}\nexport FASTROUTE_TCL = $(WORK_HOME)/fastroute_omni.tcl\n\n# constraints.sdc\ncreate_clock -name core_clk -period ${spec.clock_period_ns.toFixed(3)} [get_ports clk]\nset_input_delay ${(spec.clock_period_ns * 0.2).toFixed(3)} -clock core_clk [all_inputs]\nset_output_delay ${(spec.clock_period_ns * 0.2).toFixed(3)} -clock core_clk [all_outputs]\n\n# fastroute_omni.tcl\nset_global_routing_layer_adjustment * ${spec.routing_layer_adjustment.toFixed(2)}\n\n# Hardened local ORFS command (matches upstream PR #4977)\nutil/docker_shell make DESIGN_CONFIG=./designs/${spec.platform}/${spec.design_name}/config.mk`;
+  } else if (appState.rightTab === "report") {
+    const liveRpt = appState.liveJob?.result?.raw_reports?.["6_finish.rpt"];
+    el.textContent = liveRpt || appState.sampleReport || "Run Colab job or view sample 6_finish.rpt...";
+  }
+}
+
+function setScreenMode(mode) {
+  document.body.classList.remove("mode-editor", "mode-output", "mode-split");
+  document.body.classList.add(`mode-${mode}`);
+  document.getElementById("btnScreenEditor").classList.toggle("active", mode === "editor");
+  document.getElementById("btnScreenOutput").classList.toggle("active", mode === "output");
+  document.getElementById("btnScreenSplit").classList.toggle("active", mode === "split");
+}
+
+function selectRightTab(tabName) {
+  appState.rightTab = tabName;
+  document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+  updateRightTab();
+}
+
+async function loadVerifiedSample() {
+  try {
+    const [sum, rpt] = await Promise.all([
+      fetch("./sample_alu32/summary.json").then(r => r.json()),
+      fetch("./sample_alu32/6_finish.rpt").then(r => r.text()),
+    ]);
+    appState.sampleSummary = sum;
+    appState.sampleReport = rpt;
+    applyMetrics(sum.metrics, `Verified OpenROAD Sample (${sum.design_name} @ ${sum.platform})`, sum.stages);
+    renderImageTabs(sum.images.map(i => ({ label: i.label, url: `./sample_alu32/${i.id}` })));
+    updateRightTab();
+  } catch (e) {
+    console.warn("Sample load skipped:", e);
+  }
+}
+
+let jobPollTimer = null;
+
+async function startColabJob() {
+  const spec = getSpec();
+  const base = getApiBase();
+  selectRightTab("colab");
+  setScreenMode("output");
+  const dlBtn = document.getElementById("btnDownloadArtifacts");
+  dlBtn.style.display = "none";
+  if (jobPollTimer) { clearInterval(jobPollTimer); jobPollTimer = null; }
+
+  if (!base) {
+    document.getElementById("colabCreds").textContent = "Backend API unavailable on this host. Set Backend URL to https://openroad-omnistudio.dileep12072024.workers.dev";
+    return;
+  }
+  const headers = { "Content-Type": "application/json" };
+  const tok = document.getElementById("inToken").value.trim();
+  if (tok) headers["Authorization"] = `Bearer ${tok}`;
+  const res = await fetch(`${base}/v1/jobs`, { method: "POST", headers, body: JSON.stringify({ spec, ttl_seconds: 86400 }) }).then(r => r.json());
+  appState.liveJob = res;
+  try { localStorage.setItem("orstudio_last_job", JSON.stringify({ base, ...res })); } catch {}
+
+  document.getElementById("colabCreds").textContent = JSON.stringify({
+    API_BASE: base,
+    JOB_ID: res.job_id,
+    JOB_TOKEN: res.job_token,
+    RESUME_TOKEN: res.resume_token,
+    status: res.status,
+    note: "Paste JOB_ID + JOB_TOKEN into Colab Cells 1-3. Save RESUME_TOKEN in case Colab resets at 90 minutes."
+  }, null, 2);
+
+  if (res.job_id) {
+    jobPollTimer = setInterval(async () => {
+      try {
+        const st = await fetch(`${base}/v1/jobs/${encodeURIComponent(res.job_id)}`).then(r => r.json());
+        appState.liveJob = { ...appState.liveJob, ...st };
+        if (st.result?.metrics) {
+          applyMetrics(st.result.metrics, `Live Colab OpenROAD (${st.design_name} @ ${st.platform} — ${st.current_stage || st.status})`, st.result.stages || []);
+        }
+        if (Array.isArray(st.image_names) && st.image_names.length) {
+          renderImageTabs(st.image_names.map(fn => ({ label: IMG_LABELS[fn] || fn.replace(".webp", ""), url: `${base}/v1/jobs/${encodeURIComponent(res.job_id)}/images/${encodeURIComponent(fn)}` })));
+        }
+        if (st.status === "completed") {
+          clearInterval(jobPollTimer);
+          jobPollTimer = null;
+          updateRightTab();
+          if (st.has_artifact_zip) {
+            dlBtn.href = `${base}/v1/jobs/${encodeURIComponent(res.job_id)}/artifact.zip`;
+            dlBtn.style.display = "inline-flex";
+          }
+        }
+        document.getElementById("colabCreds").textContent = JSON.stringify({
+          JOB_ID: res.job_id,
+          status: st.status,
+          completed_stages: st.completed_stages || [],
+          has_checkpoint: st.has_checkpoint,
+          has_artifact_zip: st.has_artifact_zip,
+          RESUME_TOKEN: res.resume_token,
+        }, null, 2);
+      } catch {}
+    }, 3000);
+  }
 }
 
 async function init() {
-  document.getElementById("inRtl").value = PRESETS.systolic_4x4.rtl;
+  document.getElementById("inRtl").value = PRESETS.alu_32.rtl;
   try {
     const r = await fetch("/health");
     if (r.ok) {
       appState.backendOnline = true;
-      document.getElementById("modePill").textContent = "Engine: Live Backend Connected";
+      document.getElementById("modePill").textContent = "Edge Broker Ready";
     } else {
-      document.getElementById("modePill").textContent = "Engine: Browser Edge Sandbox";
+      document.getElementById("modePill").textContent = "Standalone UI";
     }
   } catch {
-    document.getElementById("modePill").textContent = "Engine: Cloudflare Edge Sandbox (Zero Install)";
+    document.getElementById("modePill").textContent = "Standalone UI";
   }
-  await runFlowAction();
+  await loadVerifiedSample();
 }
 
+// Event Wiring
 document.getElementById("presetSel").addEventListener("change", e => {
   const p = PRESETS[e.target.value];
   document.getElementById("inDesign").value = p.name;
@@ -641,159 +542,64 @@ document.getElementById("presetSel").addEventListener("change", e => {
   document.getElementById("inDensity").value = p.density;
   document.getElementById("inRouteAdj").value = p.adj;
   document.getElementById("inRtl").value = p.rtl;
-  runFlowAction();
+  updateRightTab();
 });
-
-function setScreenMode(mode) {
-  document.body.classList.remove("mode-editor", "mode-output", "mode-split");
-  document.body.classList.add(`mode-${mode}`);
-  document.getElementById("btnScreenEditor").classList.toggle("active", mode === "editor");
-  document.getElementById("btnScreenOutput").classList.toggle("active", mode === "output");
-  document.getElementById("btnScreenSplit").classList.toggle("active", mode === "split");
-  if (mode === "output" || mode === "split") drawSilicon();
-}
 
 document.getElementById("btnScreenEditor").addEventListener("click", () => setScreenMode("editor"));
 document.getElementById("btnScreenOutput").addEventListener("click", () => setScreenMode("output"));
 document.getElementById("btnScreenSplit").addEventListener("click", () => setScreenMode("split"));
 document.getElementById("btnBackEditor").addEventListener("click", () => setScreenMode("editor"));
 
-async function runAndOpenOutput() {
-  await runFlowAction();
+function prepareOutputScreen() {
+  selectRightTab("config");
   setScreenMode("output");
 }
+document.getElementById("btnRunFlow").addEventListener("click", prepareOutputScreen);
+document.getElementById("btnTopRun").addEventListener("click", prepareOutputScreen);
+document.getElementById("btnGenBundle").addEventListener("click", prepareOutputScreen);
+document.getElementById("btnViewSample").addEventListener("click", () => { loadVerifiedSample(); selectRightTab("stages"); setScreenMode("output"); });
+document.getElementById("btnColabJob").addEventListener("click", startColabJob);
 
-document.getElementById("btnRunFlow").addEventListener("click", runAndOpenOutput);
-document.getElementById("btnTopRun").addEventListener("click", runAndOpenOutput);
-document.getElementById("btnGenBundle").addEventListener("click", () => {
-  appState.rightTab = "config";
-  document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === "config"));
-  updateBundleConsole();
-  setScreenMode("output");
+document.getElementById("btnCopyPair").addEventListener("click", () => {
+  if (!appState.liveJob) return;
+  navigator.clipboard?.writeText(`JOB_ID = "${appState.liveJob.job_id}"\nJOB_TOKEN = "${appState.liveJob.job_token}"`);
 });
-document.getElementById("btnDiagnose").addEventListener("click", async () => {
-  const spec = getSpec();
-  let res = null;
-  try { res = await apiCall("or_diagnose_timing", { spec, metrics: appState.lastResult?.metrics || {} }); } catch {}
-  if (!res) {
-    const m = (appState.lastResult || browserFallbackFlow(spec)).metrics;
-    res = { wns_ns: m.wns_ns, recommendations: m.wns_ns < 0 ? [`Increase clock_period_ns above ${(spec.clock_period_ns - m.wns_ns + 0.4).toFixed(2)}ns`] : ["Timing clean; safe headroom."] };
-  }
-  appState.rightTab = "audit";
-  document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === "audit"));
-  appState.lastAudit = res;
-  updateBundleConsole();
-  setScreenMode("output");
+document.getElementById("btnCopyResume").addEventListener("click", () => {
+  if (!appState.liveJob) return;
+  navigator.clipboard?.writeText(`JOB_ID = "${appState.liveJob.job_id}"\nRESUME_TOKEN = "${appState.liveJob.resume_token}"`);
 });
 
 window.addEventListener("keydown", (e) => {
   if (e.key === "F9" || ((e.ctrlKey || e.metaKey) && e.key === "Enter")) {
     e.preventDefault();
-    runAndOpenOutput();
+    prepareOutputScreen();
   } else if (e.key === "Escape" && document.body.classList.contains("mode-output")) {
     setScreenMode("editor");
   }
 });
 
-let jobPollTimer = null;
-
-document.getElementById("btnColabJob").addEventListener("click", async () => {
-  const spec = getSpec();
-  const base = document.getElementById("inEndpoint").value.trim().replace(/\/$/, "") || (appState.backendOnline ? location.origin : "");
-  appState.rightTab = "audit";
-  document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === "audit"));
-  setScreenMode("output");
-  const dlBtn = document.getElementById("btnDownloadArtifacts");
-  dlBtn.style.display = "none";
-  if (jobPollTimer) { clearInterval(jobPollTimer); jobPollTimer = null; }
-
-  if (!base) {
-    appState.lastAudit = {
-      note: "Running standalone in Edge mode. Set Backend URL (e.g. Cloudflare Tunnel) or deploy cloudflare/worker.js to issue live one-use Colab job tokens.",
-      notebook_path: "colab/openroad_colab_runner.ipynb"
-    };
-    updateBundleConsole();
-    return;
-  }
-  const headers = { "Content-Type": "application/json" };
-  const tok = document.getElementById("inToken").value.trim();
-  if (tok) headers["Authorization"] = `Bearer ${tok}`;
-  const res = await fetch(`${base}/v1/jobs`, { method: "POST", headers, body: JSON.stringify({ spec, ttl_seconds: 900 }) }).then(r => r.json());
-  appState.lastAudit = { api_base: base, colab_notebook: "colab/openroad_colab_runner.ipynb", ...res };
-  updateBundleConsole();
-
-  if (res.job_id) {
-    jobPollTimer = setInterval(async () => {
-      try {
-        const st = await fetch(`${base}/v1/jobs/${encodeURIComponent(res.job_id)}`).then(r => r.json());
-        if (st.status === "completed") {
-          clearInterval(jobPollTimer);
-          jobPollTimer = null;
-          if (st.result?.metrics) {
-            appState.lastResult = { ok: true, metrics: st.result.metrics, stages: st.result.stages };
-            applyMetricsToUi(st.result.metrics, "Live Colab OpenROAD");
-          }
-          appState.lastAudit = st;
-          updateBundleConsole();
-          if (st.has_artifact_zip) {
-            dlBtn.href = `${base}/v1/jobs/${encodeURIComponent(res.job_id)}/artifact.zip`;
-            dlBtn.style.display = "inline-block";
-          }
-        }
-      } catch {}
-    }, 3000);
-  }
+// Interactive Zoom & Pan on Raw OpenROAD Renders
+const vp = document.getElementById("viewportBox");
+let dragging = false, lx = 0, ly = 0;
+vp.addEventListener("mousedown", (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
+window.addEventListener("mouseup", () => { dragging = false; });
+window.addEventListener("mousemove", (e) => {
+  if (!dragging) return;
+  appState.panX += e.clientX - lx;
+  appState.panY += e.clientY - ly;
+  lx = e.clientX; ly = e.clientY;
+  applyImageTransform();
 });
-
-// Interactive Silicon Canvas Pan / Zoom / Layer Toggle / um Readout
-["chkPdn", "chkRows", "chkRoutes"].forEach(id => document.getElementById(id).addEventListener("change", drawSilicon));
-document.getElementById("btnZoomIn").addEventListener("click", () => { appState.zoom = Math.min(4, appState.zoom * 1.25); drawSilicon(); });
-document.getElementById("btnZoomOut").addEventListener("click", () => { appState.zoom = Math.max(0.5, appState.zoom / 1.25); drawSilicon(); });
-document.getElementById("btnZoomFit").addEventListener("click", () => { appState.zoom = 1; appState.panX = 0; appState.panY = 0; drawSilicon(); });
-
-const dieCanvas = document.getElementById("dieCanvas");
-let panDrag = false, panLastX = 0, panLastY = 0;
-dieCanvas.addEventListener("mousedown", (e) => { panDrag = true; panLastX = e.clientX; panLastY = e.clientY; });
-window.addEventListener("mouseup", () => { panDrag = false; });
-dieCanvas.addEventListener("mousemove", (e) => {
-  const rect = dieCanvas.getBoundingClientRect();
-  const sx = ((e.clientX - rect.left) / rect.width) * dieCanvas.width;
-  const sy = ((e.clientY - rect.top) / rect.height) * dieCanvas.height;
-  const spec = getSpec();
-  const res = appState.lastResult || browserFallbackFlow(spec);
-  const sideUm = Math.sqrt(res.metrics.die_area_um2 || 4000);
-  const wx = (sx - dieCanvas.width / 2 - appState.panX) / appState.zoom + dieCanvas.width / 2;
-  const wy = (sy - dieCanvas.height / 2 - appState.panY) / appState.zoom + dieCanvas.height / 2;
-  const umX = Math.max(0, ((wx - 42) / (dieCanvas.width - 84)) * sideUm).toFixed(1);
-  const umY = Math.max(0, ((dieCanvas.height - 42 - wy) / (dieCanvas.height - 84)) * sideUm).toFixed(1);
-  document.getElementById("coordReadout").textContent = `(${umX}, ${umY}) um`;
-  if (panDrag) {
-    appState.panX += (e.clientX - panLastX) * (dieCanvas.width / rect.width);
-    appState.panY += (e.clientY - panLastY) * (dieCanvas.height / rect.height);
-    panLastX = e.clientX; panLastY = e.clientY;
-    drawSilicon();
-  }
-});
-dieCanvas.addEventListener("wheel", (e) => {
+vp.addEventListener("wheel", (e) => {
   e.preventDefault();
-  appState.zoom = Math.max(0.5, Math.min(4, appState.zoom * (e.deltaY < 0 ? 1.15 : 0.87)));
-  drawSilicon();
+  appState.zoom = Math.max(0.6, Math.min(8, appState.zoom * (e.deltaY < 0 ? 1.15 : 0.87)));
+  applyImageTransform();
 }, { passive: false });
+document.getElementById("btnZoomIn").addEventListener("click", () => { appState.zoom = Math.min(8, appState.zoom * 1.3); applyImageTransform(); });
+document.getElementById("btnZoomOut").addEventListener("click", () => { appState.zoom = Math.max(0.6, appState.zoom / 1.3); applyImageTransform(); });
+document.getElementById("btnZoomFit").addEventListener("click", () => { appState.zoom = 1; appState.panX = 0; appState.panY = 0; applyImageTransform(); });
 
-document.querySelectorAll("[data-view]").forEach(btn => btn.addEventListener("click", () => {
-  document.querySelectorAll("[data-view]").forEach(b => b.classList.remove("active"));
-  btn.classList.add("active");
-  appState.view = btn.dataset.view;
-  drawSilicon();
-}));
-
-document.querySelectorAll("[data-tab]").forEach(btn => btn.addEventListener("click", () => {
-  document.querySelectorAll("[data-tab]").forEach(b => b.classList.remove("active"));
-  btn.classList.add("active");
-  appState.rightTab = btn.dataset.tab;
-  updateBundleConsole();
-}));
-
+document.querySelectorAll("[data-tab]").forEach(btn => btn.addEventListener("click", () => selectRightTab(btn.dataset.tab)));
 document.getElementById("btnTheme").addEventListener("click", () => {
   document.body.classList.toggle("dark");
   document.getElementById("btnTheme").textContent = document.body.classList.contains("dark") ? "Light Mode" : "Dark Mode";

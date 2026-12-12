@@ -1,0 +1,37 @@
+{
+  "design_name": "alu_32",
+  "platform": "nangate45",
+  "source": "Verified OpenROAD-flow-scripts v26 (openroad/orfs:latest)",
+  "metrics": {
+    "stdcells": 959,
+    "cell_area_um2": 1194.34,
+    "die_area_um2": 2910.06,
+    "wns_ns": 2.544,
+    "tns_ns": 0.0,
+    "hold_wns_ns": 0.813,
+    "fmax_mhz": 511.35,
+    "congestion_pct": 0.0,
+    "drc_violations": 0,
+    "total_power_mw": 0.214,
+    "raw_orfs_metric_keys": 441
+  },
+  "stages": [
+    {"stage": "1_synth", "status": "completed", "notes": "Yosys synthesis + ABC mapping (959 stdcells)"},
+    {"stage": "2_floorplan", "status": "completed", "notes": "Die 2910.06 um2, I/O placement & PDN straps"},
+    {"stage": "3_place", "status": "completed", "notes": "RePlAce global/detailed placement & Resizer"},
+    {"stage": "4_cts", "status": "completed", "notes": "TritonCTS balanced core_clk tree"},
+    {"stage": "5_route", "status": "completed", "notes": "FastRoute global + TritonRoute detailed (0 DRC)"},
+    {"stage": "6_finish", "status": "completed", "notes": "OpenSTA + OpenROAD GUI save_images.tcl + GDSII"}
+  ],
+  "images": [
+    {"id": "final_all.webp", "label": "Full Chip (All)"},
+    {"id": "final_routing.webp", "label": "Signal Routing"},
+    {"id": "final_placement.webp", "label": "Placement"},
+    {"id": "final_congestion.webp", "label": "Routing Congestion"},
+    {"id": "final_clocks.webp", "label": "Clock Nets"},
+    {"id": "cts_default_core_clk.webp", "label": "CTS Tree Widget"},
+    {"id": "final_ir_drop.webp", "label": "IR Drop"},
+    {"id": "final_resizer.webp", "label": "Resizer Buffers"},
+    {"id": "final_worst_path.webp", "label": "Worst Timing Path"}
+  ]
+}

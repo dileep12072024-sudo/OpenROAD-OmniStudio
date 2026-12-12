@@ -110,6 +110,22 @@ def create_app(mount_mcp: bool = True, auth_token: str | None = None) -> Starlet
         code, payload = jobs.claim_job(request.path_params["job_id"], tok)
         return JSONResponse(payload, status_code=code)
 
+    async def resume_colab_job(request: Request) -> JSONResponse:
+        auth = request.headers.get("authorization") or ""
+        tok = auth[7:].strip() if auth.lower().startswith("bearer ") else (request.headers.get("x-job-token") or "")
+        code, payload = jobs.resume_job(request.path_params["job_id"], tok)
+        return JSONResponse(payload, status_code=code)
+
+    async def progress_colab_job(request: Request) -> JSONResponse:
+        auth = request.headers.get("authorization") or ""
+        tok = auth[7:].strip() if auth.lower().startswith("bearer ") else (request.headers.get("x-job-token") or "")
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        code, payload = jobs.submit_progress(request.path_params["job_id"], tok, body if isinstance(body, dict) else {})
+        return JSONResponse(payload, status_code=code)
+
     async def report_colab_job(request: Request) -> JSONResponse:
         auth = request.headers.get("authorization") or ""
         tok = auth[7:].strip() if auth.lower().startswith("bearer ") else (request.headers.get("x-job-token") or "")
@@ -123,6 +139,18 @@ def create_app(mount_mcp: bool = True, auth_token: str | None = None) -> Starlet
     async def get_colab_job(request: Request) -> JSONResponse:
         code, payload = jobs.get_public_status(request.path_params["job_id"])
         return JSONResponse(payload, status_code=code)
+
+    async def get_colab_checkpoint(request: Request) -> Response:
+        raw = jobs.get_checkpoint_tar(request.path_params["job_id"])
+        if not raw:
+            return JSONResponse({"ok": False, "error": "checkpoint_not_found"}, status_code=404)
+        return Response(content=raw, media_type="application/gzip")
+
+    async def get_colab_image(request: Request) -> Response:
+        raw = jobs.get_report_image(request.path_params["job_id"], request.path_params["name"])
+        if not raw:
+            return JSONResponse({"ok": False, "error": "image_not_found"}, status_code=404)
+        return Response(content=raw, media_type="image/webp")
 
     async def get_colab_artifact(request: Request) -> Response:
         raw, fname = jobs.get_artifact_zip(request.path_params["job_id"])
@@ -143,8 +171,12 @@ def create_app(mount_mcp: bool = True, auth_token: str | None = None) -> Starlet
         Route("/v1/tools/{tool_name}", call_tool, methods=["POST"]),
         Route("/v1/jobs", create_colab_job, methods=["POST"]),
         Route("/v1/jobs/{job_id}/claim", claim_colab_job, methods=["POST"]),
+        Route("/v1/jobs/{job_id}/resume", resume_colab_job, methods=["POST"]),
+        Route("/v1/jobs/{job_id}/progress", progress_colab_job, methods=["POST"]),
         Route("/v1/jobs/{job_id}/report", report_colab_job, methods=["POST"]),
         Route("/v1/jobs/{job_id}", get_colab_job, methods=["GET"]),
+        Route("/v1/jobs/{job_id}/checkpoint.tar.gz", get_colab_checkpoint, methods=["GET"]),
+        Route("/v1/jobs/{job_id}/images/{name}", get_colab_image, methods=["GET"]),
         Route("/v1/jobs/{job_id}/artifact.zip", get_colab_artifact, methods=["GET"]),
         WebSocketRoute("/v1/ws", ws_endpoint),
     ]

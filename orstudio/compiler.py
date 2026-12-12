@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import subprocess
+import tarfile
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -259,7 +260,7 @@ def run_flow(
                 "summary": proc.stdout[-1500:],
             }
         metrics = parse_orfs_metrics(workdir, spec)
-        stage_trace = [{"stage": st.value, "status": "completed"} for st in stages]
+        raw_out = extract_orfs_raw_outputs(workdir, spec, stages)
         return {
             "ok": True,
             "backend": "bwrap_native_orfs",
@@ -267,7 +268,9 @@ def run_flow(
             "design_name": spec.design_name,
             "platform": spec.platform.value,
             "metrics": metrics,
-            "stages": stage_trace,
+            "stages": raw_out["stages"],
+            "report_images": raw_out["report_images"],
+            "raw_reports": raw_out["raw_reports"],
             "generated_files": list(bundle.keys()),
             "artifact_bundle_b64": package_artifact_zip(workdir, spec),
         }
@@ -297,8 +300,86 @@ def run_flow(
     }
 
 
+def extract_orfs_raw_outputs(workdir: Path, spec: DesignSpec, stages: list[FlowStage]) -> dict[str, Any]:
+    """Read genuine OpenROAD GUI .webp renders, .rpt text reports, and per-stage JSON metrics."""
+    logs_dir = workdir / "logs" / spec.platform.value / spec.design_name / "base"
+    reports_dir = workdir / "reports" / spec.platform.value / spec.design_name / "base"
+
+    report_images: dict[str, str] = {}
+    if reports_dir.exists():
+        for img in sorted(reports_dir.glob("*.webp")):
+            if img.is_file() and img.stat().st_size <= 2 * 1024 * 1024:
+                report_images[img.name] = base64.b64encode(img.read_bytes()).decode("ascii")
+
+    raw_reports: dict[str, str] = {}
+    for rpt_name in ("6_finish.rpt", "synth_stat.txt", "5_route_drc.rpt"):
+        rp = reports_dir / rpt_name
+        if rp.exists() and rp.is_file():
+            raw_reports[rpt_name] = rp.read_text(encoding="utf-8", errors="ignore")[:24000]
+
+    def _read_json(name: str) -> dict[str, Any]:
+        jp = logs_dir / name
+        if not jp.exists():
+            return {}
+        try:
+            data = json.loads(jp.read_text(encoding="utf-8", errors="ignore"))
+            return data if isinstance(data, dict) else {}
+        except Exception:
+            return {}
+
+    stage_json_map = {
+        FlowStage.SYNTH: ("1_synth.json", None, "synth__design__instance__count__stdcell"),
+        FlowStage.FLOORPLAN: ("2_1_floorplan.json", None, "floorplan__design__instance__count__stdcell"),
+        FlowStage.PLACE: ("3_5_place_dp.json", "placeopt__timing__setup__ws", "placeopt__design__instance__count__stdcell"),
+        FlowStage.CTS: ("4_1_cts.json", "cts__timing__setup__ws", "cts__design__instance__count__stdcell"),
+        FlowStage.ROUTE: ("5_2_route.json", "route__timing__setup__ws", "route__design__instance__count__stdcell"),
+        FlowStage.FINISH: ("6_report.json", "finish__timing__setup__ws", "finish__design__instance__count__stdcell"),
+    }
+    stage_rows = []
+    for st in stages:
+        jf, ws_k, cell_k = stage_json_map[st]
+        jd = _read_json(jf)
+        row: dict[str, Any] = {"stage": st.value, "status": "completed"}
+        if ws_k and isinstance(jd.get(ws_k), (int, float)):
+            row["wns_ns"] = round(float(jd[ws_k]), 3)
+        if isinstance(jd.get(cell_k), (int, float)):
+            row["stdcells"] = int(jd[cell_k])
+        stage_rows.append(row)
+
+    return {"report_images": report_images, "raw_reports": raw_reports, "stages": stage_rows}
+
+
+def package_checkpoint_tar(workdir: Path, max_bytes: int = 18 * 1024 * 1024) -> str | None:
+    """Create a compressed tar.gz checkpoint of ORFS results/logs/reports for 90-min Colab resume."""
+    if not workdir.exists():
+        return None
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+        for sub in ("results", "logs", "reports"):
+            sp = workdir / sub
+            if sp.exists():
+                tf.add(sp, arcname=sub)
+    raw = buf.getvalue()
+    if len(raw) > max_bytes:
+        return None
+    return base64.b64encode(raw).decode("ascii")
+
+
+def restore_checkpoint_tar(workdir: Path, b64_data: str) -> None:
+    """Safely restore an ORFS checkpoint tar.gz into workdir (guarding against path traversal)."""
+    workdir.mkdir(parents=True, exist_ok=True)
+    raw = base64.b64decode(b64_data.encode("ascii"), validate=True)
+    with tarfile.open(fileobj=io.BytesIO(raw), mode="r:gz") as tf:
+        root_res = workdir.resolve()
+        for member in tf.getmembers():
+            dest = (root_res / member.name).resolve()
+            if not str(dest).startswith(str(root_res)):
+                raise ValueError(f"Unsafe checkpoint path: {member.name}")
+        tf.extractall(path=workdir)
+
+
 def package_artifact_zip(workdir: Path, spec: DesignSpec, max_bytes: int = 16 * 1024 * 1024) -> str | None:
-    """Package generated config, GDS/DEF/ODB/SDC, and JSON reports into a base64 zip cleanly."""
+    """Package generated config, GDS/DEF/ODB/SDC, WebP renders, and JSON reports cleanly."""
     if not workdir.exists():
         return None
     buf = io.BytesIO()
@@ -309,7 +390,7 @@ def package_artifact_zip(workdir: Path, spec: DesignSpec, max_bytes: int = 16 * 
             if not f.is_file():
                 continue
             rel = f.relative_to(workdir)
-            if f.name in include_names or (f.suffix in {".json", ".rpt", ".log"} and len(rel.parts) <= 6) or rel.parts[0] == "rtl":
+            if f.name in include_names or (f.suffix in {".json", ".rpt", ".log", ".webp", ".txt"} and len(rel.parts) <= 6) or rel.parts[0] == "rtl":
                 fsize = f.stat().st_size
                 if total + fsize > max_bytes:
                     continue

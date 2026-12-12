@@ -1,0 +1,66 @@
+
+23. Printing statistics.
+
+=== alu_32 ===
+
+        +----------------------------Count including submodules.
+        |        +-------------------Area including submodules.
+        |        |        +----------Local count, excluding submodules.
+        |        |        |        +-Local area, excluding submodules.
+        |        |        |        | 
+      934        -      934        - wires
+     1029        -     1029        - wire bits
+        6        -        6        - public wires
+      101        -      101        - public wire bits
+        6        -        6        - ports
+      101        -      101        - port bits
+        -        -        -        - memories
+        -        -        -        - memory bits
+        -        -        -        - processes
+      831  1122.52      831  1122.52 cells
+       18   19.152       18   19.152   AND2_X1
+        6     7.98        6     7.98   AND3_X1
+        1    2.926        1    2.926   AND3_X4
+        2    3.192        2    3.192   AND4_X1
+        1    1.862        1    1.862   AND4_X2
+        1    2.394        1    2.394   AOI211_X2
+       94  100.016       94  100.016   AOI21_X1
+        1    1.862        1    1.862   AOI21_X2
+        6    9.576        6    9.576   AOI221_X1
+        1    2.926        1    2.926   AOI221_X2
+       27    35.91       27    35.91   AOI22_X1
+       49   39.102       49   39.102   BUF_X1
+        3    3.192        3    3.192   BUF_X2
+        4    3.192        4    3.192   CLKBUF_X1
+       32  144.704       32  144.704   DFF_X1
+        1    4.256        1    4.256   FA_X1
+       96   255.36       96   255.36   HA_X1
+      117   62.244      117   62.244   INV_X1
+        5     9.31        5     9.31   MUX2_X1
+       62   49.476       62   49.476   NAND2_X1
+       24   25.536       24   25.536   NAND3_X1
+       12    15.96       12    15.96   NAND4_X1
+       77   61.446       77   61.446   NOR2_X1
+       22   23.408       22   23.408   NOR3_X1
+        1    1.862        1    1.862   NOR3_X2
+        1    3.724        1    3.724   NOR3_X4
+        7     9.31        7     9.31   NOR4_X1
+        1    2.394        1    2.394   NOR4_X2
+        2    9.576        2    9.576   NOR4_X4
+        2    4.788        2    4.788   OAI211_X2
+       64   68.096       64   68.096   OAI21_X1
+       11   17.556       11   17.556   OAI221_X1
+        1    2.926        1    2.926   OAI221_X2
+        5     6.65        5     6.65   OAI22_X1
+        2    3.724        2    3.724   OAI33_X1
+       12   12.768       12   12.768   OR2_X1
+       14    18.62       14    18.62   OR3_X1
+        3    4.788        3    4.788   OR4_X1
+        1    1.862        1    1.862   OR4_X2
+        1    3.458        1    3.458   OR4_X4
+       36   57.456       36   57.456   XNOR2_X1
+        5     7.98        5     7.98   XOR2_X1
+
+   Chip area for module '\alu_32': 1122.520000
+     of which used for sequential elements: 144.704000 (12.89%)
+

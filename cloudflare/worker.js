@@ -48,24 +48,37 @@ export default {
       }
       const body = await request.json();
       const spec = body.spec || body;
-      const ttl = Math.max(60, Math.min(3600, Number(body.ttl_seconds || 900)));
+      const ttl = Math.max(60, Math.min(86400, Number(body.ttl_seconds || 86400)));
       const jobId = randomHex(8);
       const claimToken = randomHex(24);
+      const resumeToken = randomHex(24);
       const record = {
         job_id: jobId,
         spec,
         claim_token: claimToken,
         upload_token: null,
+        resume_token: resumeToken,
         status: "pending",
+        current_stage: null,
+        completed_stages: [],
+        image_names: [],
+        has_checkpoint: false,
         expires_at: Date.now() + ttl * 1000,
         result: null,
         has_artifact_zip: false,
       };
       await env.ORSTUDIO_KV.put(`job:${jobId}`, JSON.stringify(record), { expirationTtl: ttl + 300 });
-      return json({ ok: true, job_id: jobId, job_token: claimToken, ttl_seconds: ttl, status: "pending" });
+      return json({
+        ok: true,
+        job_id: jobId,
+        job_token: claimToken,
+        resume_token: resumeToken,
+        ttl_seconds: ttl,
+        status: "pending",
+      });
     }
 
-    // /v1/jobs/:id[/claim|/report|/artifact.zip]
+    // /v1/jobs/:id[/claim|/resume|/progress|/report|/artifact.zip|/checkpoint.tar.gz|/images/:name]
     if (parts[0] === "v1" && parts[1] === "jobs" && parts[2]) {
       const jobId = parts[2];
       const action = parts[3] || "";
@@ -81,8 +94,86 @@ export default {
         job.claim_token = null;
         job.upload_token = randomHex(24);
         job.status = "claimed";
-        await env.ORSTUDIO_KV.put(`job:${jobId}`, JSON.stringify(job), { expirationTtl: 1800 });
-        return json({ ok: true, job_id: jobId, upload_token: job.upload_token, spec: job.spec });
+        await env.ORSTUDIO_KV.put(`job:${jobId}`, JSON.stringify(job), { expirationTtl: 86400 });
+        return json({
+          ok: true,
+          job_id: jobId,
+          upload_token: job.upload_token,
+          resume_token: job.resume_token,
+          spec: job.spec,
+          completed_stages: job.completed_stages || [],
+          has_checkpoint: Boolean(job.has_checkpoint),
+        });
+      }
+
+      if (action === "resume" && request.method === "POST") {
+        const auth = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+        if (!job.resume_token || Date.now() > job.expires_at || !timingSafeEqualStr(auth, job.resume_token)) {
+          return json({ ok: false, error: "invalid_resume_token" }, 401);
+        }
+        job.upload_token = randomHex(24);
+        if (job.status === "pending") job.claim_token = null;
+        if (job.status !== "completed") job.status = "resumed";
+        await env.ORSTUDIO_KV.put(`job:${jobId}`, JSON.stringify(job), { expirationTtl: 86400 });
+        return json({
+          ok: true,
+          job_id: jobId,
+          upload_token: job.upload_token,
+          spec: job.spec,
+          completed_stages: job.completed_stages || [],
+          has_checkpoint: Boolean(job.has_checkpoint),
+        });
+      }
+
+      const saveImages = async (imgMap) => {
+        if (!imgMap || typeof imgMap !== "object") return;
+        const names = new Set(job.image_names || []);
+        for (const [fname, b64] of Object.entries(imgMap)) {
+          if (!/^[A-Za-z0-9_.-]+\.webp$/.test(fname) || typeof b64 !== "string") continue;
+          const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+          if (bin.byteLength <= 4 * 1024 * 1024) {
+            await env.ORSTUDIO_KV.put(`image:${jobId}:${fname}`, bin, { expirationTtl: 86400 });
+            names.add(fname);
+          }
+        }
+        job.image_names = Array.from(names).sort();
+      };
+
+      if (action === "progress" && request.method === "POST") {
+        const auth = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+        if (!job.upload_token || Date.now() > job.expires_at || !timingSafeEqualStr(auth, job.upload_token)) {
+          return json({ ok: false, error: "invalid_or_revoked_upload_token" }, 401);
+        }
+        const payload = await request.json();
+        job.status = "in_progress";
+        if (payload.current_stage) {
+          job.current_stage = String(payload.current_stage);
+          const done = new Set(job.completed_stages || []);
+          done.add(job.current_stage);
+          job.completed_stages = Array.from(done);
+        }
+        if (payload.checkpoint_b64) {
+          const cbin = Uint8Array.from(atob(payload.checkpoint_b64), (c) => c.charCodeAt(0));
+          if (cbin.byteLength <= 22 * 1024 * 1024) {
+            await env.ORSTUDIO_KV.put(`checkpoint:${jobId}`, cbin, { expirationTtl: 86400 });
+            job.has_checkpoint = true;
+          }
+          delete payload.checkpoint_b64;
+        }
+        if (payload.report_images) {
+          await saveImages(payload.report_images);
+          delete payload.report_images;
+        }
+        job.result = { ...(job.result || {}), ...payload };
+        await env.ORSTUDIO_KV.put(`job:${jobId}`, JSON.stringify(job), { expirationTtl: 86400 });
+        return json({
+          ok: true,
+          job_id: jobId,
+          status: job.status,
+          completed_stages: job.completed_stages,
+          image_names: job.image_names,
+          has_checkpoint: job.has_checkpoint,
+        });
       }
 
       if (action === "report" && request.method === "POST") {
@@ -93,20 +184,48 @@ export default {
         const payload = await request.json();
         job.upload_token = null;
         job.status = "completed";
+        if (payload.report_images) {
+          await saveImages(payload.report_images);
+          delete payload.report_images;
+        }
         if (payload.artifact_bundle_b64) {
           const bin = Uint8Array.from(atob(payload.artifact_bundle_b64), (c) => c.charCodeAt(0));
           if (env.ORSTUDIO_R2) {
             await env.ORSTUDIO_R2.put(`artifacts/${jobId}.zip`, bin);
             job.has_artifact_zip = true;
           } else if (bin.byteLength <= 24 * 1024 * 1024) {
-            await env.ORSTUDIO_KV.put(`artifact:${jobId}`, bin, { expirationTtl: 3600 });
+            await env.ORSTUDIO_KV.put(`artifact:${jobId}`, bin, { expirationTtl: 86400 });
             job.has_artifact_zip = true;
           }
         }
         delete payload.artifact_bundle_b64;
+        delete payload.checkpoint_b64;
         job.result = payload;
-        await env.ORSTUDIO_KV.put(`job:${jobId}`, JSON.stringify(job), { expirationTtl: 3600 });
-        return json({ ok: true, job_id: jobId, status: "completed", has_artifact_zip: job.has_artifact_zip });
+        await env.ORSTUDIO_KV.put(`job:${jobId}`, JSON.stringify(job), { expirationTtl: 86400 });
+        return json({
+          ok: true,
+          job_id: jobId,
+          status: "completed",
+          has_artifact_zip: job.has_artifact_zip,
+          image_names: job.image_names,
+        });
+      }
+
+      if (action === "checkpoint.tar.gz" && request.method === "GET") {
+        if (!job.has_checkpoint) return json({ ok: false, error: "checkpoint_not_found" }, 404);
+        const body = await env.ORSTUDIO_KV.get(`checkpoint:${jobId}`, { type: "arrayBuffer" });
+        if (!body) return json({ ok: false, error: "checkpoint_not_found" }, 404);
+        return new Response(body, { headers: { "Content-Type": "application/gzip", ...CORS } });
+      }
+
+      if (action === "images" && parts[4] && request.method === "GET") {
+        const fname = parts[4];
+        if (!/^[A-Za-z0-9_.-]+\.webp$/.test(fname)) return json({ ok: false, error: "invalid_image" }, 400);
+        const body = await env.ORSTUDIO_KV.get(`image:${jobId}:${fname}`, { type: "arrayBuffer" });
+        if (!body) return json({ ok: false, error: "image_not_found" }, 404);
+        return new Response(body, {
+          headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=3600", ...CORS },
+        });
       }
 
       if (action === "artifact.zip" && request.method === "GET") {
@@ -133,6 +252,10 @@ export default {
           ok: true,
           job_id: job.job_id,
           status: job.status,
+          current_stage: job.current_stage,
+          completed_stages: job.completed_stages || [],
+          image_names: job.image_names || [],
+          has_checkpoint: Boolean(job.has_checkpoint),
           design_name: job.spec?.design_name,
           platform: job.spec?.platform,
           has_artifact_zip: job.has_artifact_zip,
