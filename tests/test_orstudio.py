@@ -1,0 +1,114 @@
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from starlette.testclient import TestClient
+
+from orstudio.api_server import create_app
+from orstudio.auditor import audit_directory
+from orstudio.compiler import generate_orfs_bundle, run_flow
+from orstudio.mcp_server import create_mcp_server
+from orstudio.models import DesignSpec, FlowStage, PlatformId, SandboxOptions
+from orstudio.sandbox import build_sandbox_command, generate_session_token
+from orstudio.tools import ORToolRegistry
+
+
+class TestOpenROADOmniStudio(unittest.TestCase):
+    def test_design_spec_rejects_shell_injection(self) -> None:
+        with self.assertRaises(ValueError):
+            DesignSpec(design_name="top; rm -rf /")
+        with self.assertRaises(ValueError):
+            DesignSpec(verilog_files=["../secret.v"])
+
+    def test_bundle_generation_prevents_4940_and_4900(self) -> None:
+        spec = DesignSpec(
+            design_name="systolic_4x4",
+            platform=PlatformId.SKY130HD,
+            clock_period_ns=8.0,
+            routing_layer_adjustment=0.25,
+        )
+        bundle = generate_orfs_bundle(spec)
+        self.assertIn("export PLATFORM = sky130hd", bundle["config.mk"])
+        self.assertIn("export FASTROUTE_TCL = $(WORK_HOME)/fastroute_omni.tcl", bundle["config.mk"])
+        self.assertIn("set_global_routing_layer_adjustment * 0.25", bundle["fastroute_omni.tcl"])
+        self.assertIn("-period 8.000", bundle["constraints.sdc"])
+
+    def test_auditor_catches_insecure_docker_shell_and_orfs_traps(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            (tdir / "docker_shell").write_text(
+                'CMD_STR="${CMD_ARGS[*]}"\n'
+                "docker run --network host --pids-limit -1 img bash -c \"$CMD_STR\"\n"
+                "xauth nlist :0 | sed -e 's/^..../ffff/'\n",
+                encoding="utf-8",
+            )
+            (tdir / "config.mk").write_text(
+                "export DESIGN_NAME = broken\n"
+                "export ROUTING_LAYER_ADJUSTMENT = 0.25\n"
+                "export FASTROUTE_TCL = foo.tcl\n",
+                encoding="utf-8",
+            )
+            res = audit_directory(tdir)
+            self.assertTrue(res["ok"])
+            rules = {f["rule_id"] for f in res["findings"]}
+            self.assertIn("ORFS-SEC-001", rules)
+            self.assertIn("ORFS-SEC-002", rules)
+            self.assertIn("ORFS-SEC-004", rules)
+            self.assertIn("ORFS-SEC-005", rules)
+            self.assertIn("ORFS-UX-4940", rules)
+            self.assertIn("ORFS-QOR-4900", rules)
+
+    def test_hardened_sandbox_command_uses_strong_locks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            opts = SandboxOptions(workspace=tmp, network_mode="none", pids_limit=256)
+            cmd = build_sandbox_command(opts, ["make", "DESIGN_CONFIG=x;id"], engine="docker")
+            self.assertIn("--cap-drop=ALL", cmd)
+            self.assertIn("--security-opt=no-new-privileges", cmd)
+            self.assertIn("--network=none", cmd)
+            self.assertNotIn("--privileged", cmd)
+            self.assertEqual(cmd[-2:], ["make", "DESIGN_CONFIG=x;id"])
+
+    def test_api_token_lock_and_endpoints(self) -> None:
+        tok = generate_session_token()
+        app = create_app(mount_mcp=True, auth_token=tok)
+        with TestClient(app, base_url="http://127.0.0.1:8780") as client:
+            self.assertEqual(client.get("/").status_code, 200)
+            self.assertIn("OpenROAD-OmniStudio", client.get("/studio").text)
+            self.assertEqual(client.get("/health").json()["auth_required"], True)
+
+            # Without token -> 401
+            unauth = client.post("/v1/tools/or_run_flow", json={"spec": {"design_name": "alu"}})
+            self.assertEqual(unauth.status_code, 401)
+
+            # With valid token -> 200
+            authed = client.post(
+                "/v1/tools/or_run_flow",
+                headers={"Authorization": f"Bearer {tok}"},
+                json={"spec": {"design_name": "alu", "platform": "sky130hd"}},
+            )
+            self.assertEqual(authed.status_code, 200)
+            data = authed.json()
+            self.assertTrue(data["ok"])
+            self.assertIn("wns_ns", data["metrics"])
+
+            # OpenAI tool schemas
+            schemas = client.get("/v1/tools/openai").json()["tools"]
+            self.assertEqual(len(schemas), 9)
+
+    def test_mcp_and_run_diff(self) -> None:
+        mcp, reg = create_mcp_server()
+        self.assertIsNotNone(mcp)
+        self.assertEqual(len(reg.list_tool_names()), 9)
+        r1 = run_flow(DesignSpec(clock_period_ns=10.0), [FlowStage.SYNTH, FlowStage.FINISH], prefer_native=False)
+        r2 = run_flow(DesignSpec(clock_period_ns=12.0), [FlowStage.SYNTH, FlowStage.FINISH], prefer_native=False)
+        diff = reg.invoke("or_compare_runs", {"baseline": r1["metrics"], "candidate": r2["metrics"]})
+        self.assertTrue(diff["ok"])
+        self.assertAlmostEqual(diff["deltas"]["wns_ns"], 2.0, places=3)
+
+
+if __name__ == "__main__":
+    unittest.main()
