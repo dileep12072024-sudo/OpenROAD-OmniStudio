@@ -192,6 +192,7 @@ def run_job(base: str, job_payload: dict, work_root: Path, orfs_root: Path, env_
         out = workdir / rel_name
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(content, encoding="utf-8")
+    (workdir / "orstudio.json").write_text(spec_obj.model_dump_json(indent=2), encoding="utf-8")
 
     if job_payload.get("has_checkpoint"):
         log(f"[job {job_id}] Restoring saved stage checkpoint...")
@@ -240,7 +241,7 @@ def run_job(base: str, job_payload: dict, work_root: Path, orfs_root: Path, env_
                 "current_stage": st.value,
                 "metrics": metrics_now,
                 "stages": raw_now["stages"],
-                "report_images": raw_now["report_images"] if st == FlowStage.FINISH else {},
+                "report_images": raw_now["report_images"],
                 "raw_reports": raw_now["raw_reports"],
                 "checkpoint_b64": ckpt,
             },

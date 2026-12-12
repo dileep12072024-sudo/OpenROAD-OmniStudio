@@ -161,24 +161,22 @@
   }
   .hint { font-size: 12px; color: var(--muted); line-height: 1.55; margin: 0; }
 
-  /* Screen 2: Uncongested Full-Height OpenROAD Results & Live Terminal */
-  .metrics-strip { display: grid; grid-template-columns: repeat(5, 1fr) auto; gap: 8px; align-items: center; }
-  @media (max-width: 1000px) { .metrics-strip { grid-template-columns: repeat(2, 1fr); } }
+  /* Screen 2: Square-Balanced Full-Height OpenROAD Viewport + Live Build Split */
+  .metrics-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
   .metric-card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
-    padding: 7px 12px; box-shadow: var(--shadow-sm);
-    display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px;
+    padding: 7px 10px; display: flex; flex-direction: column; gap: 2px;
   }
-  .metric-card small { font-size: 11px; color: var(--muted); font-weight: 500; }
+  .metric-card small { font-size: 10.5px; color: var(--muted); font-weight: 500; }
   .metric-card strong {
-    font-size: 13.5px; font-weight: 600; letter-spacing: -0.015em;
+    font-size: 12.5px; font-weight: 600; letter-spacing: -0.015em;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums;
   }
 
   .tab-row { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--seg-bg); gap: 2px; }
   .tab-row button {
     border: none; background: transparent; color: var(--muted);
-    padding: 5px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 500; cursor: pointer;
+    padding: 5px 11px; border-radius: 7px; font-size: 12.5px; font-weight: 500; cursor: pointer;
     transition: all 0.2s var(--ease); white-space: nowrap;
   }
   .tab-row button.active {
@@ -189,24 +187,57 @@
     display: inline-flex; align-items: center; gap: 6px;
     font-size: 12px; font-weight: 500; color: var(--ok); background: var(--surface-2);
     border: 1px solid var(--border); padding: 4px 11px; border-radius: 9999px;
-    white-space: nowrap; max-width: 340px; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; max-width: 300px; overflow: hidden; text-overflow: ellipsis;
   }
   .status-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex-shrink: 0; }
 
-  .result-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+  .result-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .workspace-card { flex: 1; min-height: 0; }
   .workspace-card.theater { position: fixed; inset: 0; z-index: 60; border-radius: 0; border: none; }
   .workspace-head {
     padding: 7px 12px; background: var(--surface); border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
   }
   .viewer-tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .layout-split { flex: 1; min-height: 0; display: flex; flex-direction: row; }
   .viewport-wrap {
-    flex: 1; min-height: 480px; background: #000000; position: relative; overflow: hidden;
+    flex: 1; min-width: 0; min-height: 520px; background: #000000; position: relative; overflow: hidden;
     display: flex; align-items: center; justify-content: center; cursor: grab;
   }
   .viewport-wrap:active { cursor: grabbing; }
   .viewport-wrap img { width: 100%; height: 100%; object-fit: contain; transform-origin: center center; pointer-events: none; user-select: none; }
+
+  .build-drawer {
+    width: 396px; flex-shrink: 0; border-left: 1px solid var(--border); background: var(--surface);
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  }
+  .build-drawer.collapsed { display: none; }
+  @media (max-width: 1020px) {
+    .layout-split { flex-direction: column; }
+    .build-drawer { width: 100%; height: 320px; border-left: none; border-top: 1px solid var(--border); }
+  }
+  .build-section { padding: 11px 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .build-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); display: flex; justify-content: space-between; }
+  .arch-flow { display: flex; flex-direction: column; gap: 5px; }
+  .arch-step {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2);
+    font-size: 12px; transition: all 0.2s var(--ease);
+  }
+  .arch-step.running { border-color: var(--accent); background: rgba(0, 113, 227, 0.08); }
+  .arch-step.done { border-color: rgba(27, 138, 60, 0.35); }
+  .arch-left { display: flex; align-items: center; gap: 8px; font-weight: 500; min-width: 0; }
+  .arch-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); opacity: 0.45; flex-shrink: 0; }
+  .arch-step.running .arch-dot { background: var(--accent); opacity: 1; box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.22); }
+  .arch-step.done .arch-dot { background: var(--ok); opacity: 1; }
+  .arch-meta { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .mini-term { flex: 1; min-height: 110px; display: flex; flex-direction: column; background: var(--code-bg); }
+  .mini-term pre {
+    flex: 1; margin: 0; padding: 10px 12px; color: var(--code-text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; line-height: 1.5;
+    overflow: auto; white-space: pre-wrap; word-break: break-word;
+  }
+
   .term-shell {
     flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--code-bg);
   }
@@ -300,11 +331,21 @@
       <div class="panel">
         <div class="panel-head">
           <span>Verilog RTL</span>
-          <select id="presetSel" style="width:auto; padding:5px 10px; font-size:12.5px;">
-            <option value="alu_32">Example: alu_32 (RISC-V ALU)</option>
-            <option value="systolic_4x4">Example: systolic_4x4 (MAC)</option>
-            <option value="spi_ctrl">Example: spi_ctrl (SPI Master)</option>
-          </select>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <label class="btn" style="padding:5px 12px; cursor:pointer;" title="Import .v, orstudio.json, or exported .zip">
+              Import
+              <input id="inImportFile" type="file" accept=".v,.sv,.json,.zip" style="display:none;" />
+            </label>
+            <button id="btnDownloadCode" class="btn" type="button" style="padding:5px 12px;" title="Download Verilog, ORFS configs, and specs (.zip)">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              Download (.zip)
+            </button>
+            <select id="presetSel" style="width:auto; padding:5px 10px; font-size:12.5px;">
+              <option value="alu_32">Example: alu_32 (RISC-V ALU)</option>
+              <option value="systolic_4x4">Example: systolic_4x4 (MAC)</option>
+              <option value="spi_ctrl">Example: spi_ctrl (SPI Master)</option>
+            </select>
+          </div>
         </div>
         <div class="panel-body">
           <div class="editor-shell">
@@ -353,20 +394,8 @@
       </div>
     </section>
 
-    <!-- SCREEN 2: SPACIOUS OPENROAD WORKSPACE & LIVE TERMINAL -->
+    <!-- SCREEN 2: SQUARE-FRIENDLY OPENROAD VIEWPORT + LIVE ARCHITECTURE BUILD -->
     <section id="resultsScreen" class="result-stage">
-      <div class="metrics-strip">
-        <div class="metric-card"><small>Setup WNS / TNS</small><strong id="kWns">--</strong></div>
-        <div class="metric-card"><small>Hold WNS</small><strong id="kHold">--</strong></div>
-        <div class="metric-card"><small>Fmax / StdCells</small><strong id="kCells">--</strong></div>
-        <div class="metric-card"><small>Die / Cell Area</small><strong id="kArea">--</strong></div>
-        <div class="metric-card"><small>DRC / Power</small><strong id="kPow">--</strong></div>
-        <a id="btnDownloadArtifacts" class="btn green" style="display:none; padding:7px 14px;" download>
-          <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-          GDSII (.zip)
-        </a>
-      </div>
-
       <div id="workspaceCard" class="panel workspace-card">
         <div class="workspace-head">
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -380,28 +409,61 @@
             <span id="sourceBadge" class="status-badge">Verified OpenROAD Sample (alu_32 @ nangate45)</span>
           </div>
 
-          <div id="viewerTools" class="viewer-tools">
-            <select id="viewSelect" style="width:auto; padding:5px 10px; font-size:12.5px;" aria-label="OpenROAD Layer"></select>
-            <button id="btnZoomOut" class="btn icon-only" type="button" title="Zoom Out" aria-label="Zoom Out">
-              <svg class="ico" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <div id="viewerTools" class="viewer-tools">
+              <select id="viewSelect" style="width:auto; padding:5px 10px; font-size:12.5px;" aria-label="OpenROAD Layer"></select>
+              <button id="btnZoomOut" class="btn icon-only" type="button" title="Zoom Out" aria-label="Zoom Out">
+                <svg class="ico" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              </button>
+              <button id="btnZoomIn" class="btn icon-only" type="button" title="Zoom In" aria-label="Zoom In">
+                <svg class="ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              </button>
+              <button id="btnZoomFit" class="btn" type="button" style="padding:5px 11px;">Fit</button>
+              <button id="btnLiveBuild" class="btn primary" type="button" style="padding:5px 12px;" title="Show live silicon architecture build alongside processor layout">
+                Live Build
+              </button>
+              <button id="btnTheater" class="btn icon-only" type="button" title="Toggle Full Viewport" aria-label="Toggle Full Viewport">
+                <svg class="ico" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+              </button>
+              <a id="btnOpenImgRaw" class="btn icon-only" href="./sample_alu32/final_all.webp" target="_blank" rel="noopener" title="Open Full Image in Tab" aria-label="Open Full Image in Tab">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+              </a>
+            </div>
+            <button id="btnDownloadBundle" class="btn green" type="button" style="padding:5px 12px;" title="Download executed code, configs & GDSII (.zip)">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              <span id="dlLabel">Download (.zip)</span>
             </button>
-            <button id="btnZoomIn" class="btn icon-only" type="button" title="Zoom In" aria-label="Zoom In">
-              <svg class="ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            </button>
-            <button id="btnZoomFit" class="btn" type="button" style="padding:5px 11px;">Fit</button>
-            <button id="btnTheater" class="btn icon-only" type="button" title="Toggle Full Viewport" aria-label="Toggle Full Viewport">
-              <svg class="ico" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
-            </button>
-            <a id="btnOpenImgRaw" class="btn icon-only" href="./sample_alu32/final_all.webp" target="_blank" rel="noopener" title="Open Full Image in Tab" aria-label="Open Full Image in Tab">
-              <svg class="ico" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
-            </a>
           </div>
         </div>
 
-        <div id="tabViewer" style="flex:1; min-height:0; display:flex; flex-direction:column;">
+        <div id="tabViewer" class="layout-split">
           <div id="viewportBox" class="viewport-wrap" title="Scroll to zoom, drag to pan, double-click to fit">
             <img id="orImg" src="./sample_alu32/final_all.webp" alt="OpenROAD Layout Output" />
           </div>
+
+          <aside id="liveBuildDrawer" class="build-drawer">
+            <div class="build-section">
+              <div class="build-title"><span>Live Architecture Build</span><span id="archStateLbl">Verified</span></div>
+              <div id="archFlow" class="arch-flow"></div>
+            </div>
+            <div class="build-section">
+              <div class="build-title"><span>Telemetry</span><span>PPA</span></div>
+              <div class="metrics-mini">
+                <div class="metric-card"><small>Setup WNS / TNS</small><strong id="kWns">--</strong></div>
+                <div class="metric-card"><small>Hold WNS</small><strong id="kHold">--</strong></div>
+                <div class="metric-card"><small>Fmax / StdCells</small><strong id="kCells">--</strong></div>
+                <div class="metric-card"><small>Die / Cell Area</small><strong id="kArea">--</strong></div>
+                <div class="metric-card" style="grid-column:1 / -1;"><small>DRC / Power</small><strong id="kPow">--</strong></div>
+              </div>
+            </div>
+            <div class="mini-term">
+              <div class="term-bar" style="height:26px; font-size:11px;">
+                <span>Live OpenROAD Stream</span>
+                <span id="miniTermStatus">Idle</span>
+              </div>
+              <pre id="miniTermOut">Ready — click Run Synthesis to watch live stages build.</pre>
+            </div>
+          </aside>
         </div>
 
         <div id="tabTerminal" class="term-shell" style="display:none;">
@@ -410,7 +472,7 @@
               <span class="term-dots"><span style="background:#ff5f56"></span><span style="background:#ffbd2e"></span><span style="background:#27c93f"></span></span>
               <span id="termHost">runner@cloud ~ % openroad-flow-scripts</span>
             </div>
-            <span id="termStatus">Idle — connect Colab or Kaggle once to stream live execution</span>
+            <span id="termStatus">Idle — connect Kaggle or Colab once to stream live execution</span>
           </div>
           <pre id="terminalOutput" class="codeview">Waiting for live cloud runner logs...</pre>
         </div>
@@ -540,12 +602,21 @@ let state = {
   runnerOnline: false,
   kaggleCreds: null,
   pendingRun: false,
+  liveBuildOpen: true,
   userChoseTab: false,
-  switchedToFinalLayout: false,
   zoom: 1,
   panX: 0,
   panY: 0,
 };
+
+const ORFS_STAGES = [
+  { id: "synth", label: "1. Yosys RTL Synthesis" },
+  { id: "floorplan", label: "2. Floorplan & I/O Pins" },
+  { id: "place", label: "3. Cell Placement" },
+  { id: "cts", label: "4. Clock Tree (CTS)" },
+  { id: "route", label: "5. Signal Routing" },
+  { id: "finish", label: "6. Signoff STA & GDSII" },
+];
 
 function showToast(msg) {
   const t = document.getElementById("toast");
@@ -591,27 +662,200 @@ function setResultTab(tab, byUser = false) {
   document.getElementById("viewerTools").style.display = tab === "viewer" ? "flex" : "none";
 }
 
-function updateConfigPreview() {
-  const s = getSpec();
-  document.getElementById("fileTitle").textContent = `${s.design_name}.v`;
-  document.getElementById("configText").textContent =
+function setLiveBuildOpen(open) {
+  state.liveBuildOpen = Boolean(open);
+  document.getElementById("liveBuildDrawer").classList.toggle("collapsed", !state.liveBuildOpen);
+  const btn = document.getElementById("btnLiveBuild");
+  btn.classList.toggle("primary", state.liveBuildOpen);
+}
+
+function renderArchFlow(stages, currentStage = null, jobStatus = "completed") {
+  const byId = {};
+  (stages || []).forEach(s => {
+    if (s && s.stage) byId[String(s.stage).replace(/^\d+_/, "")] = s;
+  });
+  const normCurr = currentStage ? String(currentStage).replace(/^\d+_/, "") : null;
+  let runningIdx = -1;
+  if (jobStatus !== "completed") {
+    const doneCount = ORFS_STAGES.filter(st => Boolean(byId[st.id])).length;
+    runningIdx = normCurr ? ORFS_STAGES.findIndex(st => st.id === normCurr) : doneCount;
+    if (runningIdx >= 0 && byId[ORFS_STAGES[runningIdx].id]) runningIdx = Math.min(ORFS_STAGES.length - 1, doneCount);
+  }
+  document.getElementById("archStateLbl").textContent = jobStatus === "completed" ? "Completed" : (currentStage || "Running");
+  document.getElementById("archFlow").innerHTML = ORFS_STAGES.map((st, idx) => {
+    const row = byId[st.id];
+    const cls = row ? "done" : (idx === runningIdx ? "running" : "");
+    let meta = "Queued";
+    if (row) {
+      const parts = [];
+      if (row.stdcells !== undefined) parts.push(`${row.stdcells} cells`);
+      if (row.wns_ns !== undefined) parts.push(`${row.wns_ns >= 0 ? "+" : ""}${row.wns_ns}ns`);
+      meta = parts.join(" · ") || "Done";
+    } else if (idx === runningIdx) {
+      meta = "Building...";
+    }
+    return `<div class="arch-step ${cls}"><div class="arch-left"><span class="arch-dot"></span><span>${st.label}</span></div><span class="arch-meta">${meta}</span></div>`;
+  }).join("");
+}
+
+function buildConfigFiles(s) {
+  return {
+    [`rtl/${s.design_name}.v`]: s.verilog_source,
+    "config.mk":
 `# config.mk (ORFS #4900 & #4940 safe)
 export DESIGN_NAME = ${s.design_name}
 export PLATFORM = ${s.platform}
 export CORE_UTILIZATION = ${s.core_utilization}
 export PLACE_DENSITY = ${s.place_density}
-export FASTROUTE_TCL = $(WORK_HOME)/fastroute_omni.tcl
-
-# constraints.sdc
-create_clock -name core_clk -period ${s.clock_period_ns.toFixed(3)} [get_ports clk]
+export FASTROUTE_TCL = $(WORK_HOME)/fastroute_omni.tcl\n`,
+    "constraints.sdc":
+`create_clock -name core_clk -period ${s.clock_period_ns.toFixed(3)} [get_ports clk]
 set_input_delay ${(s.clock_period_ns * 0.2).toFixed(3)} -clock core_clk [all_inputs]
-set_output_delay ${(s.clock_period_ns * 0.2).toFixed(3)} -clock core_clk [all_outputs]
+set_output_delay ${(s.clock_period_ns * 0.2).toFixed(3)} -clock core_clk [all_outputs]\n`,
+    "fastroute_omni.tcl": `set_global_routing_layer_adjustment * ${s.routing_layer_adjustment.toFixed(2)}\n`,
+    "orstudio.json": JSON.stringify(s, null, 2) + "\n",
+  };
+}
 
+function updateConfigPreview() {
+  const s = getSpec();
+  const files = buildConfigFiles(s);
+  document.getElementById("fileTitle").textContent = `${s.design_name}.v`;
+  document.getElementById("configText").textContent =
+`${files["config.mk"]}
+# constraints.sdc
+${files["constraints.sdc"]}
 # fastroute_omni.tcl
-set_global_routing_layer_adjustment * ${s.routing_layer_adjustment.toFixed(2)}
-
+${files["fastroute_omni.tcl"]}
 # Local Docker execution (matches upstream PR #4977)
 util/docker_shell make DESIGN_CONFIG=./designs/${s.platform}/${s.design_name}/config.mk`;
+}
+
+let _crcTable = null;
+function crc32(bytes) {
+  if (!_crcTable) {
+    _crcTable = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      _crcTable[i] = c >>> 0;
+    }
+  }
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) crc = _crcTable[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+function makeZipBlob(filesMap) {
+  const enc = new TextEncoder();
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+  for (const [name, content] of Object.entries(filesMap)) {
+    const nb = enc.encode(name);
+    const db = typeof content === "string" ? enc.encode(content) : content;
+    const crc = crc32(db);
+    const lh = new Uint8Array(30 + nb.length);
+    const lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034B50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, db.length, true);
+    lv.setUint32(22, db.length, true);
+    lv.setUint16(26, nb.length, true);
+    lh.set(nb, 30);
+    localParts.push(lh, db);
+
+    const ch = new Uint8Array(46 + nb.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014B50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, db.length, true);
+    cv.setUint32(24, db.length, true);
+    cv.setUint16(28, nb.length, true);
+    cv.setUint32(42, offset, true);
+    ch.set(nb, 46);
+    centralParts.push(ch);
+    offset += lh.length + db.length;
+  }
+  const cdSize = centralParts.reduce((a, b) => a + b.length, 0);
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054B50, true);
+  ev.setUint16(8, centralParts.length, true);
+  ev.setUint16(10, centralParts.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, offset, true);
+  return new Blob([...localParts, ...centralParts, eocd], { type: "application/zip" });
+}
+
+async function readZipTextEntries(buf) {
+  const bytes = new Uint8Array(buf);
+  const view = new DataView(buf);
+  const dec = new TextDecoder();
+  const out = {};
+  let pos = 0;
+  while (pos + 30 <= bytes.length && view.getUint32(pos, true) === 0x04034B50) {
+    const flags = view.getUint16(pos + 6, true);
+    const method = view.getUint16(pos + 8, true);
+    const compSize = view.getUint32(pos + 18, true);
+    const nameLen = view.getUint16(pos + 26, true);
+    const extraLen = view.getUint16(pos + 28, true);
+    if (flags & 0x08) break;
+    const name = dec.decode(bytes.subarray(pos + 30, pos + 30 + nameLen));
+    const dataStart = pos + 30 + nameLen + extraLen;
+    const comp = bytes.subarray(dataStart, dataStart + compSize);
+    if (name.endsWith(".json") || name.endsWith(".v") || name.endsWith(".sv")) {
+      if (method === 0) out[name] = dec.decode(comp);
+      else if (method === 8 && typeof DecompressionStream !== "undefined") {
+        const ds = new DecompressionStream("deflate-raw");
+        const ab = await new Response(new Blob([comp]).stream().pipeThrough(ds)).arrayBuffer();
+        out[name] = dec.decode(ab);
+      }
+    }
+    pos = dataStart + compSize;
+  }
+  return out;
+}
+
+function downloadExecutedOrProject() {
+  const dlUrl = state.liveJob?.artifactUrl;
+  if (dlUrl) {
+    const a = document.createElement("a");
+    a.href = dlUrl;
+    a.download = `${getSpec().design_name}_${state.liveJob.job_id}.zip`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast("Downloading executed GDSII + code bundle");
+    return;
+  }
+  const s = getSpec();
+  const blob = makeZipBlob(buildConfigFiles(s));
+  const u = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = u;
+  a.download = `${s.design_name}_orstudio.zip`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 2000);
+  showToast("Downloaded project bundle (.zip)");
+}
+
+function applyDesignSpec(spec) {
+  if (spec.design_name) document.getElementById("inDesign").value = spec.design_name;
+  if (spec.platform) document.getElementById("inPlatform").value = spec.platform;
+  if (spec.clock_period_ns) document.getElementById("inClk").value = spec.clock_period_ns;
+  if (spec.core_utilization) document.getElementById("inUtil").value = spec.core_utilization;
+  if (spec.place_density) document.getElementById("inDensity").value = spec.place_density;
+  if (spec.routing_layer_adjustment !== undefined) document.getElementById("inRouteAdj").value = spec.routing_layer_adjustment;
+  if (spec.verilog_source) document.getElementById("inRtl").value = spec.verilog_source;
+  updateLineStats();
+  updateConfigPreview();
 }
 
 function applyImageTransform() {
@@ -648,6 +892,7 @@ function applyMetrics(m, badge, stages) {
   document.getElementById("stageTbody").innerHTML = (stages || []).map(s =>
     `<tr><td>${s.stage}</td><td>${s.wns_ns ?? "--"}</td><td>${s.stdcells ?? "--"}</td><td>${s.notes || s.status || "completed"}</td></tr>`
   ).join("");
+  renderArchFlow(stages, state.liveJob?.currentStage || null, state.liveJob ? state.liveJob.status : "completed");
 }
 
 async function loadVerifiedSample() {
@@ -778,13 +1023,16 @@ async function pollRunnerStatusOnce() {
       document.getElementById("modalStatus").textContent = `Connected to ${st.env_label || "Cloud"} (${st.cpus || "?"} CPUs, ${st.ram_gb || "?"} GB RAM)${detail}`;
       document.getElementById("termHost").textContent = `runner@${(st.env_label || "cloud").toLowerCase().replace(/\s+/g, "-")} (${st.cpus || "?"}c) ~ % openroad-flow-scripts`;
       document.getElementById("termStatus").textContent = st.status_msg || "Connected";
+      document.getElementById("miniTermStatus").textContent = st.status_msg || "Connected";
       if (st.log_tail) {
-        const pre = document.getElementById("terminalOutput");
-        const atBottom = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 60;
-        if (pre.textContent !== st.log_tail) {
-          pre.textContent = st.log_tail;
-          if (atBottom) pre.scrollTop = pre.scrollHeight;
-        }
+        ["terminalOutput", "miniTermOut"].forEach(id => {
+          const pre = document.getElementById(id);
+          const atBottom = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 60;
+          if (pre.textContent !== st.log_tail) {
+            pre.textContent = st.log_tail;
+            if (atBottom) pre.scrollTop = pre.scrollHeight;
+          }
+        });
       }
       if (state.liveJob && state.liveJob.status !== "completed" && st.status_msg && !state.liveJob.hasStageOutput) {
         document.getElementById("sourceBadge").textContent = `${st.env_label || "Cloud"}: ${st.status_msg}`;
@@ -799,6 +1047,7 @@ async function pollRunnerStatusOnce() {
       document.getElementById("termStatus").textContent = state.kaggleCreds
         ? `Ready — Kaggle Auto (@${state.kaggleCreds.username}) launches automatically on Run`
         : "Disconnected — open Cloud setup to link Kaggle or Colab";
+      document.getElementById("miniTermStatus").textContent = state.kaggleCreds ? "Kaggle Ready" : "Idle";
       if (!state.liveJob || state.liveJob.status === "completed") {
         document.getElementById("modalStatus").textContent = state.kaggleCreds
           ? `Kaggle Auto saved for @${state.kaggleCreds.username} — click Run Synthesis anytime`
@@ -810,11 +1059,14 @@ async function pollRunnerStatusOnce() {
 
 function startJobPolling(jobId) {
   const base = apiBase();
-  const dl = document.getElementById("btnDownloadArtifacts");
   if (jobPollTimer) clearInterval(jobPollTimer);
   jobPollTimer = setInterval(async () => {
     try {
       const st = await fetch(`${base}/v1/jobs/${encodeURIComponent(jobId)}`).then(r => r.json());
+      if (state.liveJob) {
+        state.liveJob.status = st.status;
+        state.liveJob.currentStage = st.current_stage;
+      }
       const doneCount = (st.completed_stages || []).length;
       const statusMsg = st.current_stage
         ? `Live OpenROAD: ${st.current_stage} (${doneCount}/6)`
@@ -826,8 +1078,11 @@ function startJobPolling(jobId) {
           st.status === "completed" ? `Live OpenROAD (${st.design_name} @ ${st.platform})` : statusMsg,
           st.result.stages || []
         );
-      } else if (st.status && st.status !== "pending") {
-        document.getElementById("sourceBadge").textContent = statusMsg;
+      } else {
+        renderArchFlow(st.result?.stages || [], st.current_stage, st.status);
+        if (st.status && st.status !== "pending") {
+          document.getElementById("sourceBadge").textContent = statusMsg;
+        }
       }
       if (st.result?.raw_reports?.["6_finish.rpt"]) {
         document.getElementById("reportText").textContent = st.result.raw_reports["6_finish.rpt"];
@@ -837,16 +1092,12 @@ function startJobPolling(jobId) {
           label: IMG_LABELS[fn] || fn.replace(".webp", ""),
           url: `${base}/v1/jobs/${encodeURIComponent(jobId)}/images/${encodeURIComponent(fn)}`,
         })));
-        if (!state.userChoseTab && !state.switchedToFinalLayout) {
-          state.switchedToFinalLayout = true;
-          setResultTab("viewer");
-        }
       }
       if (st.status === "completed") {
         clearInterval(jobPollTimer); jobPollTimer = null;
-        if (st.has_artifact_zip) {
-          dl.href = `${base}/v1/jobs/${encodeURIComponent(jobId)}/artifact.zip`;
-          dl.style.display = "inline-flex";
+        if (st.has_artifact_zip && state.liveJob) {
+          state.liveJob.artifactUrl = `${base}/v1/jobs/${encodeURIComponent(jobId)}/artifact.zip`;
+          document.getElementById("dlLabel").textContent = "Executed GDSII (.zip)";
         }
         showToast("OpenROAD run completed");
       }
@@ -859,18 +1110,20 @@ async function dispatchJobToRunner() {
     try { await ensureRunner(false); } catch { return openConnectModal(true); }
   }
   const base = apiBase();
-  const dl = document.getElementById("btnDownloadArtifacts");
-  dl.style.display = "none";
+  document.getElementById("dlLabel").textContent = "Download (.zip)";
   state.userChoseTab = false;
-  state.switchedToFinalLayout = false;
 
   if (!state.runnerOnline && state.kaggleCreds) {
     setScreen("results");
-    setResultTab("terminal");
-    const pre = document.getElementById("terminalOutput");
-    pre.textContent = `[cloud] Queuing ${getSpec().design_name} on @${state.kaggleCreds.username} (Kaggle 4 CPU / 30 GB RAM)...\n`;
+    setResultTab("viewer");
+    setLiveBuildOpen(true);
+    renderArchFlow([], "synth", "in_progress");
+    const initMsg = `[cloud] Queuing ${getSpec().design_name} on @${state.kaggleCreds.username} (Kaggle 4 CPU / 30 GB RAM)...\n`;
+    document.getElementById("terminalOutput").textContent = initMsg;
+    document.getElementById("miniTermOut").textContent = initMsg;
     document.getElementById("sourceBadge").textContent = `Launching Kaggle (@${state.kaggleCreds.username})...`;
     document.getElementById("termStatus").textContent = "Launching headless Kaggle VM...";
+    document.getElementById("miniTermStatus").textContent = "Booting Kaggle VM";
     try {
       const jobRes = await fetch(`${base}/v1/jobs`, {
         method: "POST",
@@ -900,12 +1153,16 @@ async function dispatchJobToRunner() {
       if (!kRes.ok) {
         throw new Error(kRes.error || `Kaggle launch failed (${kRes.status || "error"})`);
       }
-      pre.textContent += `[kaggle] Pushed ${kRes.slug} (version ${kRes.versionNumber || "latest"}).\n[kaggle] Waiting ~15-30s for Kaggle VM to boot & start OpenROAD stream...\n`;
-      document.getElementById("sourceBadge").textContent = "Kaggle VM booting — live logs arriving shortly...";
-      showToast("Kaggle VM launched — streaming logs here");
+      const bootMsg = `[kaggle] Pushed ${kRes.slug} (v${kRes.versionNumber || "latest"}).\n[kaggle] Waiting ~15-30s for Kaggle VM to boot & stream OpenROAD...\n`;
+      document.getElementById("terminalOutput").textContent += bootMsg;
+      document.getElementById("miniTermOut").textContent += bootMsg;
+      document.getElementById("sourceBadge").textContent = "Kaggle VM booting — live stream active...";
+      showToast("Kaggle VM launched — watching Live Build");
     } catch (err) {
       const msg = err?.message || "Kaggle launch failed";
-      pre.textContent += `\n[error] ${msg}\nTip: Verify Kaggle username/API key and ensure phone verification is enabled for Internet-connected Kaggle runs.\n`;
+      const errMsg = `\n[error] ${msg}\nTip: Verify Kaggle username/API key and ensure phone verification is enabled for Internet-connected Kaggle runs.\n`;
+      document.getElementById("terminalOutput").textContent += errMsg;
+      document.getElementById("miniTermOut").textContent += errMsg;
       document.getElementById("sourceBadge").textContent = `Kaggle Error: ${msg}`;
       document.getElementById("modalStatus").textContent = msg;
       openConnectModal(false);
@@ -918,8 +1175,10 @@ async function dispatchJobToRunner() {
   }
 
   setScreen("results");
-  setResultTab("terminal");
-  document.getElementById("sourceBadge").textContent = "Dispatching to connected notebook...";
+  setResultTab("viewer");
+  setLiveBuildOpen(true);
+  renderArchFlow([], "synth", "in_progress");
+  document.getElementById("sourceBadge").textContent = "Dispatching to connected runner...";
   try {
     const res = await fetch(`${base}/v1/jobs`, {
       method: "POST",
@@ -934,7 +1193,7 @@ async function dispatchJobToRunner() {
     if (!res.ok) throw new Error(res.error || "Dispatch failed");
     state.liveJob = res;
     document.getElementById("btnCopyResume").style.display = "inline-flex";
-    showToast("Sent to connected runner");
+    showToast("Sent to connected runner — Live Build active");
     document.getElementById("sourceBadge").textContent = "Queued — streaming live OpenROAD...";
     startJobPolling(res.job_id);
   } catch (err) {
@@ -1027,6 +1286,41 @@ document.getElementById("btnCloseModal").addEventListener("click", () => {
   document.getElementById("runnerModal").classList.remove("open");
 });
 document.getElementById("btnViewSample").addEventListener("click", () => { loadVerifiedSample(); setScreen("results"); setResultTab("viewer"); });
+document.getElementById("btnLiveBuild").addEventListener("click", () => setLiveBuildOpen(!state.liveBuildOpen));
+document.getElementById("btnDownloadBundle").addEventListener("click", downloadExecutedOrProject);
+document.getElementById("btnDownloadCode").addEventListener("click", downloadExecutedOrProject);
+document.getElementById("inImportFile").addEventListener("change", async (e) => {
+  const f = e.target.files?.[0];
+  e.target.value = "";
+  if (!f) return;
+  try {
+    const low = f.name.toLowerCase();
+    if (low.endsWith(".zip")) {
+      const entries = await readZipTextEntries(await f.arrayBuffer());
+      if (entries["orstudio.json"]) {
+        applyDesignSpec(JSON.parse(entries["orstudio.json"]));
+        showToast(`Imported project ${f.name}`);
+        return;
+      }
+      const vKey = Object.keys(entries).find(k => k.endsWith(".v") || k.endsWith(".sv"));
+      if (!vKey) throw new Error("No Verilog or orstudio.json found inside zip");
+      const vSrc = entries[vKey];
+      const modMatch = vSrc.match(/\bmodule\s+([A-Za-z_][A-Za-z0-9_]*)/);
+      applyDesignSpec({ verilog_source: vSrc, design_name: modMatch ? modMatch[1] : f.name.replace(/\.[^.]+$/, "") });
+      showToast(`Imported ${vKey}`);
+    } else if (low.endsWith(".json")) {
+      applyDesignSpec(JSON.parse(await f.text()));
+      showToast(`Imported ${f.name}`);
+    } else {
+      const vSrc = await f.text();
+      const modMatch = vSrc.match(/\bmodule\s+([A-Za-z_][A-Za-z0-9_]*)/);
+      applyDesignSpec({ verilog_source: vSrc, design_name: modMatch ? modMatch[1] : f.name.replace(/\.[^.]+$/, "") });
+      showToast(`Imported ${f.name}`);
+    }
+  } catch (err) {
+    showToast(`Import failed: ${err?.message || "invalid file"}`);
+  }
+});
 document.getElementById("btnCopyOpenColab").addEventListener("click", () => copyCmdAndOpen("https://colab.new", "Google Colab"));
 document.getElementById("inConnectCmd").addEventListener("click", function () { this.select(); });
 document.getElementById("btnTheater").addEventListener("click", () => {
