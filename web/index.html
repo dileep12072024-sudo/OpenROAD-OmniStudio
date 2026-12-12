@@ -295,6 +295,7 @@ async function apiCall(tool, args) {
   const tok = document.getElementById("inToken").value.trim();
   if (tok) headers["Authorization"] = `Bearer ${tok}`;
   const res = await fetch(`${base}/v1/tools/${encodeURIComponent(tool)}`, { method: "POST", headers, body: JSON.stringify(args) });
+  if (!res.ok) return null;
   return await res.json();
 }
 

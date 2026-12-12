@@ -93,10 +93,15 @@ export default {
         const payload = await request.json();
         job.upload_token = null;
         job.status = "completed";
-        if (payload.artifact_bundle_b64 && env.ORSTUDIO_R2) {
+        if (payload.artifact_bundle_b64) {
           const bin = Uint8Array.from(atob(payload.artifact_bundle_b64), (c) => c.charCodeAt(0));
-          await env.ORSTUDIO_R2.put(`artifacts/${jobId}.zip`, bin);
-          job.has_artifact_zip = true;
+          if (env.ORSTUDIO_R2) {
+            await env.ORSTUDIO_R2.put(`artifacts/${jobId}.zip`, bin);
+            job.has_artifact_zip = true;
+          } else if (bin.byteLength <= 24 * 1024 * 1024) {
+            await env.ORSTUDIO_KV.put(`artifact:${jobId}`, bin, { expirationTtl: 3600 });
+            job.has_artifact_zip = true;
+          }
         }
         delete payload.artifact_bundle_b64;
         job.result = payload;
@@ -105,10 +110,16 @@ export default {
       }
 
       if (action === "artifact.zip" && request.method === "GET") {
-        if (!env.ORSTUDIO_R2 || !job.has_artifact_zip) return json({ ok: false, error: "artifact_not_found" }, 404);
-        const obj = await env.ORSTUDIO_R2.get(`artifacts/${jobId}.zip`);
-        if (!obj) return json({ ok: false, error: "artifact_not_found" }, 404);
-        return new Response(obj.body, {
+        if (!job.has_artifact_zip) return json({ ok: false, error: "artifact_not_found" }, 404);
+        let body = null;
+        if (env.ORSTUDIO_R2) {
+          const obj = await env.ORSTUDIO_R2.get(`artifacts/${jobId}.zip`);
+          if (obj) body = obj.body;
+        } else {
+          body = await env.ORSTUDIO_KV.get(`artifact:${jobId}`, { type: "arrayBuffer" });
+        }
+        if (!body) return json({ ok: false, error: "artifact_not_found" }, 404);
+        return new Response(body, {
           headers: {
             "Content-Type": "application/zip",
             "Content-Disposition": `attachment; filename="${job.spec?.design_name || "design"}_${jobId}.zip"`,
@@ -128,6 +139,10 @@ export default {
           result: job.result,
         });
       }
+    }
+
+    if (!url.pathname.startsWith("/v1/") && url.pathname !== "/health" && env.ASSETS) {
+      return env.ASSETS.fetch(request);
     }
 
     return json({ ok: false, error: "not_found" }, 404);
