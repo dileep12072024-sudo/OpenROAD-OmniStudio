@@ -103,10 +103,11 @@ def build_bwrap_orfs_command(rootfs: Path, workdir: Path, make_target: str = "fi
     ws = str(workdir.resolve())
     inner_script = (
         "set -e; "
-        "export PATH=/orfs-python/bin:/usr/local/bin:/usr/bin:/bin; "
-        "export VIRTUAL_ENV=/orfs-python; "
+        "export PATH=/opt/orfs-python/bin:/orfs-python/bin:/usr/local/bin:/usr/bin:/bin; "
+        "if [ -d /opt/orfs-python ]; then export VIRTUAL_ENV=/opt/orfs-python; fi; "
         "export QT_QPA_PLATFORM=offscreen; "
         "source /OpenROAD-flow-scripts/env.sh; "
+        "if [ -x /opt/orfs-python/bin/python3 ]; then export PYTHON_EXE=/opt/orfs-python/bin/python3; fi; "
         "cd /OpenROAD-flow-scripts/flow; "
         f"make WORK_HOME=/tmp/work DESIGN_CONFIG=/tmp/work/config.mk {make_target}"
     )
