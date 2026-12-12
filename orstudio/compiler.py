@@ -84,8 +84,22 @@ def generate_orfs_bundle(spec: DesignSpec) -> dict[str, str]:
     return files
 
 
-def build_bwrap_orfs_command(rootfs: Path, workdir: Path, make_target: str = "finish") -> list[str]:
-    """Build an unprivileged, read-only-base, --unshare-net Bubblewrap command for Colab/Linux."""
+def _bwrap_supports_unshare_net() -> bool:
+    """Probe whether nested container runtime permits CLONE_NEWNET (Colab containers often block RTM_NEWADDR)."""
+    try:
+        r = subprocess.run(
+            ["bwrap", "--unshare-net", "--ro-bind", "/", "/", "--", "/bin/true"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+        )
+        return r.returncode == 0
+    except Exception:
+        return False
+
+
+def build_bwrap_orfs_command(rootfs: Path, workdir: Path, make_target: str = "finish", unshare_net: bool = True) -> list[str]:
+    """Build a read-only-base Bubblewrap command for Colab/Linux (uses --unshare-net when kernel permits)."""
     ws = str(workdir.resolve())
     inner_script = (
         "set -e; "
@@ -96,10 +110,10 @@ def build_bwrap_orfs_command(rootfs: Path, workdir: Path, make_target: str = "fi
         "cd /OpenROAD-flow-scripts/flow; "
         f"make WORK_HOME=/work DESIGN_CONFIG=/work/config.mk {make_target}"
     )
-    return [
-        "bwrap",
-        "--unshare-net",
-        "--new-session",
+    cmd = ["bwrap"]
+    if unshare_net:
+        cmd.append("--unshare-net")
+    cmd.extend([
         "--die-with-parent",
         "--ro-bind", str(rootfs), "/",
         "--dev", "/dev",
@@ -108,7 +122,8 @@ def build_bwrap_orfs_command(rootfs: Path, workdir: Path, make_target: str = "fi
         "--bind", ws, "/work",
         "--",
         "/bin/bash", "-lc", inner_script,
-    ]
+    ])
+    return cmd
 
 
 def parse_orfs_metrics(workdir: Path, spec: DesignSpec) -> dict[str, Any]:
@@ -229,7 +244,8 @@ def run_flow(
     if can_bwrap_orfs and workdir is not None:
         final_stage = stages[-1] if stages else FlowStage.FINISH
         make_target = _STAGE_TO_MAKE_TARGET.get(final_stage, "finish")
-        cmd = build_bwrap_orfs_command(target_rootfs, workdir, make_target=make_target)
+        use_net_ns = _bwrap_supports_unshare_net()
+        cmd = build_bwrap_orfs_command(target_rootfs, workdir, make_target=make_target, unshare_net=use_net_ns)
         proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=900)
         if proc.returncode != 0:
             return {
