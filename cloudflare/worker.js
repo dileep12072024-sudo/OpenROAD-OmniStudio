@@ -264,11 +264,14 @@ export default {
         ].join("\n");
 
         const fullSlug = `${username}/${slugName}`;
+        const authHeader = apiKey.startsWith("KGAT_") || apiKey.length > 32
+          ? `Bearer ${apiKey}`
+          : `Basic ${btoa(`${username}:${apiKey}`)}`;
         const kResp = await fetch("https://www.kaggle.com/api/v1/kernels/push", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": `Basic ${btoa(`${username}:${apiKey}`)}`,
+            "Authorization": authHeader,
             "User-Agent": "OpenROAD-OmniStudio-Broker/1.0",
           },
           body: JSON.stringify({
