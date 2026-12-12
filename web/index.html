@@ -6,196 +6,287 @@
 <title>OpenROAD-OmniStudio</title>
 <style>
   :root {
-    --bg: #f6f8fa;
+    --bg: #f5f5f7;
+    --bar-bg: rgba(255, 255, 255, 0.78);
     --surface: #ffffff;
-    --surface-2: #f0f3f7;
-    --border: #d8dee6;
-    --text: #141e2b;
-    --muted: #5a6a7e;
-    --accent: #0f5da8;
-    --accent-hover: #0c4d8c;
-    --ok: #137a4b;
-    --danger: #b91c1c;
-    --code-bg: #0f1723;
-    --code-text: #dce8f5;
-    --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    --surface-2: #f5f5f7;
+    --seg-bg: rgba(118, 118, 128, 0.12);
+    --border: rgba(0, 0, 0, 0.08);
+    --border-strong: rgba(0, 0, 0, 0.14);
+    --text: #1d1d1f;
+    --muted: #6e6e73;
+    --accent: #0071e3;
+    --accent-hover: #0077ed;
+    --ok: #1b8a3c;
+    --danger: #d70015;
+    --code-bg: #15171c;
+    --code-bar: #1d2027;
+    --code-text: #eef1f7;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.04);
+    --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.18), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
   body.dark {
-    --bg: #0b1017;
-    --surface: #121923;
-    --surface-2: #192230;
-    --border: #263345;
-    --text: #e6edf6;
-    --muted: #8fa0b5;
-    --accent: #3b82f6;
-    --accent-hover: #2563eb;
-    --ok: #34d399;
-    --danger: #f87171;
-    --code-bg: #090d14;
-    --code-text: #d7e4f2;
-    --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    --bg: #000000;
+    --bar-bg: rgba(28, 28, 30, 0.78);
+    --surface: #1c1c1e;
+    --surface-2: #2c2c2e;
+    --seg-bg: rgba(118, 118, 128, 0.24);
+    --border: rgba(255, 255, 255, 0.10);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --text: #f5f5f7;
+    --muted: #98989d;
+    --accent: #0a84ff;
+    --accent-hover: #3395ff;
+    --ok: #30d158;
+    --danger: #ff453a;
+    --code-bg: #0d0e11;
+    --code-bar: #16171c;
+    --code-text: #f2f4f8;
+    --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
   }
   * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  html, body {
+    height: 100%; margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+    background: var(--bg); color: var(--text);
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    transition: background 0.25s var(--ease), color 0.25s var(--ease);
+  }
+  svg.ico { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 
-  /* Minimal 54px Top Navigation */
+  /* Translucent Frosted macOS Top Bar */
   .topbar {
-    height: 54px; padding: 0 22px; background: var(--surface); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 20; height: 56px; padding: 0 26px;
+    background: var(--bar-bg);
+    backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--border);
     display: flex; align-items: center; justify-content: space-between; gap: 16px;
   }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; letter-spacing: -0.02em; }
   .logo {
-    width: 28px; height: 28px; border-radius: 6px; background: var(--accent); color: #fff;
-    display: grid; place-items: center; font-size: 12px; font-weight: 800;
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(180deg, #1d86ff 0%, #0066cc 100%);
+    color: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 700; letter-spacing: -0.02em;
+    box-shadow: 0 2px 6px rgba(0, 113, 227, 0.32);
   }
+
+  /* Apple Segmented Control */
   .seg {
-    display: inline-flex; padding: 3px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); gap: 2px;
+    display: inline-flex; padding: 3px; border-radius: 9px; background: var(--seg-bg); gap: 2px;
   }
   .seg button {
-    border: none; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600;
-    padding: 5px 16px; border-radius: 6px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    border: none; background: transparent; color: var(--muted);
+    font-size: 13px; font-weight: 500; letter-spacing: -0.01em;
+    padding: 5px 15px; border-radius: 7px; cursor: pointer;
+    transition: all 0.2s var(--ease);
   }
-  .seg button.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-  .actions { display: flex; align-items: center; gap: 8px; }
+  .seg button.active {
+    background: var(--surface); color: var(--text); font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  }
+
+  .actions { display: flex; align-items: center; gap: 9px; }
   .btn, a.btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;
-    border: 1px solid var(--border); background: var(--surface); color: var(--text);
-    padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+    padding: 7px 14px; border-radius: 9999px; font-size: 13px; font-weight: 500; letter-spacing: -0.01em;
+    cursor: pointer; transition: all 0.18s var(--ease);
   }
-  .btn:hover, a.btn:hover { background: var(--surface-2); }
-  .btn.primary, a.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn:hover, a.btn:hover { background: var(--surface-2); transform: translateY(-0.5px); }
+  .btn:active, a.btn:active { transform: scale(0.985); }
+  .btn.primary, a.btn.primary {
+    background: var(--accent); border-color: transparent; color: #fff; font-weight: 600;
+    box-shadow: 0 2px 8px rgba(0, 113, 227, 0.28);
+  }
   .btn.primary:hover, a.btn.primary:hover { background: var(--accent-hover); }
-  .btn.green, a.btn.green { background: #137a4b; border-color: #137a4b; color: #fff; }
+  .btn.green, a.btn.green {
+    background: var(--ok); border-color: transparent; color: #fff; font-weight: 600;
+  }
+  .btn.icon-only { padding: 7px 9px; }
 
-  /* Workspace Containers */
-  .wrap { max-width: 1460px; margin: 0 auto; padding: 18px 22px; height: calc(100vh - 54px); display: flex; flex-direction: column; gap: 14px; }
+  /* Spacious Container */
+  .wrap {
+    max-width: 1440px; margin: 0 auto; padding: 20px 26px;
+    height: calc(100vh - 56px); display: flex; flex-direction: column; gap: 16px;
+  }
   body.screen-code #resultsScreen { display: none; }
   body.screen-results #codeScreen { display: none; }
 
-  /* Screen 1: Clean Code + Settings */
-  .code-layout { display: grid; grid-template-columns: 1fr 340px; gap: 16px; flex: 1; min-height: 0; }
+  /* Screen 1: Xcode-Inspired Editor + Precision Inspector */
+  .code-layout { display: grid; grid-template-columns: 1fr 348px; gap: 18px; flex: 1; min-height: 0; }
   @media (max-width: 960px) { .code-layout { grid-template-columns: 1fr; height: auto; } .wrap { height: auto; } }
   .panel {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
-    box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden; min-height: 0;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: var(--shadow-sm); display: flex; flex-direction: column; overflow: hidden; min-height: 0;
   }
   .panel-head {
-    padding: 10px 16px; background: var(--surface-2); border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 600;
+    padding: 11px 16px; background: var(--surface); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 13px; font-weight: 600; letter-spacing: -0.015em;
   }
-  .panel-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+  .panel-body { padding: 16px; display: flex; flex-direction: column; gap: 13px; flex: 1; min-height: 0; }
+
+  .editor-shell {
+    flex: 1; display: flex; flex-direction: column; min-height: 360px;
+    border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: var(--code-bg);
+  }
+  .editor-bar {
+    height: 34px; padding: 0 14px; background: var(--code-bar);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; color: #98a0b0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
   textarea.editor {
-    flex: 1; width: 100%; min-height: 360px; border: 1px solid var(--border); border-radius: 8px;
-    padding: 14px; background: var(--code-bg); color: var(--code-text);
-    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 13.5px; line-height: 1.6; resize: none; outline: none; tab-size: 2;
+    flex: 1; width: 100%; border: none; padding: 16px; background: transparent; color: var(--code-text);
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+    font-size: 13.5px; line-height: 1.65; resize: none; outline: none; tab-size: 2;
   }
+
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  label.field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  label.field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 500; color: var(--muted); }
   input, select {
-    width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px;
-    background: var(--surface); color: var(--text); font-size: 13px; font-family: inherit;
+    width: 100%; padding: 8px 11px; border: 1px solid var(--border-strong); border-radius: 8px;
+    background: var(--surface-2); color: var(--text); font-size: 13px; font-family: inherit; outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
-  .hint { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  input:focus, select:focus {
+    border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.18); background: var(--surface);
+  }
+  .hint { font-size: 12px; color: var(--muted); line-height: 1.55; margin: 0; }
 
   /* Screen 2: Spacious OpenROAD Results */
-  .metrics-strip {
-    display: grid; grid-template-columns: repeat(5, 1fr) auto; gap: 10px; align-items: stretch;
-  }
+  .metrics-strip { display: grid; grid-template-columns: repeat(5, 1fr) auto; gap: 12px; align-items: stretch; }
   @media (max-width: 1000px) { .metrics-strip { grid-template-columns: repeat(2, 1fr); } }
   .metric-card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; box-shadow: var(--shadow);
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 11px 14px; box-shadow: var(--shadow-sm);
   }
-  .metric-card small { display: block; font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 2px; }
-  .metric-card strong { font-size: 15px; font-family: ui-monospace, monospace; }
+  .metric-card small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; margin-bottom: 3px; }
+  .metric-card strong {
+    font-size: 15px; font-weight: 600; letter-spacing: -0.015em;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums;
+  }
 
-  .subbar {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  }
-  .tab-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .subbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .tab-row { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--seg-bg); gap: 2px; }
   .tab-row button {
-    border: 1px solid var(--border); background: var(--surface); color: var(--muted);
-    padding: 6px 13px; border-radius: 7px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    border: none; background: transparent; color: var(--muted);
+    padding: 6px 14px; border-radius: 7px; font-size: 12.5px; font-weight: 500; cursor: pointer;
+    transition: all 0.2s var(--ease);
   }
-  .tab-row button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tab-row button.active {
+    background: var(--surface); color: var(--text); font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
   .status-badge {
-    font-size: 12px; font-weight: 600; color: var(--ok); background: var(--surface);
-    border: 1px solid var(--border); padding: 5px 11px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 500; color: var(--ok); background: var(--surface);
+    border: 1px solid var(--border); padding: 5px 12px; border-radius: 9999px; box-shadow: var(--shadow-sm);
   }
+  .status-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
 
   .result-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .viewport-wrap {
-    flex: 1; min-height: 360px; background: #000; position: relative; overflow: hidden;
+    flex: 1; min-height: 360px; background: #000000; position: relative; overflow: hidden;
     display: flex; align-items: center; justify-content: center; cursor: grab;
   }
   .viewport-wrap:active { cursor: grabbing; }
   .viewport-wrap img { max-width: 100%; max-height: 100%; transform-origin: center center; pointer-events: none; user-select: none; }
   pre.codeview {
-    flex: 1; margin: 0; padding: 16px; background: var(--code-bg); color: var(--code-text);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.55;
+    flex: 1; margin: 0; padding: 18px; background: var(--code-bg); color: var(--code-text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.6;
     overflow: auto; white-space: pre-wrap;
   }
   table.clean { width: 100%; border-collapse: collapse; font-size: 13px; }
-  table.clean th, table.clean td { padding: 10px 14px; border-bottom: 1px solid var(--border); text-align: left; }
-  table.clean th { background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 600; }
+  table.clean th, table.clean td { padding: 12px 16px; border-bottom: 1px solid var(--border); text-align: left; font-variant-numeric: tabular-nums; }
+  table.clean th { background: var(--surface-2); color: var(--muted); font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
 
-  /* Guided Cloud Runner Modal (Colab / Kaggle) */
+  /* Apple Sheet Modal */
   .modal-bg {
-    position: fixed; inset: 0; background: rgba(10, 15, 24, 0.62); backdrop-filter: blur(4px);
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
   }
   .modal-bg.open { display: flex; }
+  @keyframes sheetIn { from { opacity: 0; transform: scale(0.96) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
   .modal {
-    width: 100%; max-width: 560px; background: var(--surface); border: 1px solid var(--border);
-    border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.35); overflow: hidden;
+    width: 100%; max-width: 540px; background: var(--surface); border-radius: 16px;
+    box-shadow: var(--shadow-lg); overflow: hidden; animation: sheetIn 0.22s var(--ease);
   }
   .modal-head {
-    padding: 14px 18px; background: var(--surface-2); border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 15px;
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 15px; letter-spacing: -0.02em;
   }
-  .modal-body { padding: 18px; display: flex; flex-direction: column; gap: 14px; font-size: 13px; }
+  .modal-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; font-size: 13px; }
   .step-box {
-    border: 1px solid var(--border); background: var(--surface-2); border-radius: 8px; padding: 12px 14px;
-    display: flex; flex-direction: column; gap: 8px;
+    border: 1px solid var(--border); background: var(--surface-2); border-radius: 11px; padding: 13px 15px;
+    display: flex; flex-direction: column; gap: 9px;
   }
   .key-row { display: flex; gap: 8px; align-items: center; }
-  .key-row input { font-family: ui-monospace, monospace; font-size: 12.5px; background: var(--surface); }
+  .key-row input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; background: var(--surface); }
+
+  /* Floating Apple Toast */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(16px);
+    background: var(--code-bar); color: #fff; padding: 9px 16px; border-radius: 9999px;
+    font-size: 13px; font-weight: 500; box-shadow: 0 10px 28px rgba(0,0,0,0.28);
+    opacity: 0; pointer-events: none; transition: all 0.22s var(--ease); z-index: 70;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
 </head>
 <body class="screen-code">
   <header class="topbar">
     <div class="brand">
       <div class="logo">OR</div>
-      <span>OpenROAD OmniStudio</span>
+      <span>OpenROAD-OmniStudio</span>
     </div>
 
     <div class="seg" role="tablist">
-      <button id="navCode" class="active" type="button">Code</button>
-      <button id="navResults" type="button">Layout &amp; Reports</button>
+      <button id="navCode" class="active" type="button">
+        <svg class="ico" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+        Code
+      </button>
+      <button id="navResults" type="button">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18M9 21V9"></path></svg>
+        Layout &amp; Reports
+      </button>
     </div>
 
     <div class="actions">
-      <button id="btnRunCloud" class="btn primary" type="button">Run in Colab / Kaggle</button>
-      <button id="btnTheme" class="btn" type="button">Dark</button>
+      <button id="btnRunCloud" class="btn primary" type="button">
+        <svg class="ico" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+        Run in Cloud
+      </button>
+      <button id="btnTheme" class="btn icon-only" type="button" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
+        <svg id="themeIcon" class="ico" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+      </button>
     </div>
   </header>
 
   <main class="wrap">
-    <!-- SCREEN 1: CLEAN VERILOG EDITOR + SETTINGS -->
+    <!-- SCREEN 1: XCODE-STYLE EDITOR + TARGET -->
     <section id="codeScreen" class="code-layout">
       <div class="panel">
         <div class="panel-head">
-          <span id="fileTitle">alu_32.v</span>
-          <div style="display:flex; gap:8px; align-items:center;">
-            <select id="presetSel" style="width:auto; padding:5px 9px; font-size:12.5px;">
-              <option value="alu_32">Example: alu_32 (RISC-V ALU)</option>
-              <option value="systolic_4x4">Example: systolic_4x4 (MAC)</option>
-              <option value="spi_ctrl">Example: spi_ctrl (SPI Master)</option>
-            </select>
-          </div>
+          <span>Verilog RTL</span>
+          <select id="presetSel" style="width:auto; padding:5px 10px; font-size:12.5px;">
+            <option value="alu_32">Example: alu_32 (RISC-V ALU)</option>
+            <option value="systolic_4x4">Example: systolic_4x4 (MAC)</option>
+            <option value="spi_ctrl">Example: spi_ctrl (SPI Master)</option>
+          </select>
         </div>
         <div class="panel-body">
-          <textarea id="inRtl" class="editor" spellcheck="false" aria-label="Verilog Source"></textarea>
+          <div class="editor-shell">
+            <div class="editor-bar">
+              <span id="fileTitle">alu_32.v</span>
+              <span id="lineStats">18 lines</span>
+            </div>
+            <textarea id="inRtl" class="editor" spellcheck="false" aria-label="Verilog Source"></textarea>
+          </div>
         </div>
       </div>
 
@@ -222,25 +313,31 @@
             <label class="field">Routing Adj.<input id="inRouteAdj" type="number" step="0.05" min="0" max="0.85" value="0.20" /></label>
           </div>
 
-          <button id="btnSideRun" class="btn primary" type="button" style="margin-top:4px; padding:10px 14px;">Run Synthesis &amp; Layout (F9)</button>
-          <button id="btnViewSample" class="btn" type="button">View Verified OpenROAD Sample</button>
+          <button id="btnSideRun" class="btn primary" type="button" style="margin-top:4px; padding:10px 16px;">
+            <svg class="ico" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+            Run Synthesis &amp; Layout (F9)
+          </button>
+          <button id="btnViewSample" class="btn" type="button">Inspect Verified Sample Output</button>
 
           <p class="hint" style="margin-top:auto;">
-            Executes unmodified <strong>OpenROAD-flow-scripts</strong> in your Colab or Kaggle runtime and streams native GUI images, OpenSTA reports, and downloadable <code>.gds</code> back here.
+            Executes unmodified <strong>OpenROAD-flow-scripts</strong> inside your Colab or Kaggle runtime, streaming authentic OpenROAD GUI renders, OpenSTA reports, and downloadable <code>.gds</code> back here.
           </p>
         </div>
       </div>
     </section>
 
-    <!-- SCREEN 2: SPACIOUS OPENROAD OUTPUT VIEWER -->
-    <section id="resultsScreen" class="result-stage" style="gap:12px;">
+    <!-- SCREEN 2: SPACIOUS OPENROAD INSPECTOR -->
+    <section id="resultsScreen" class="result-stage" style="gap:14px;">
       <div class="metrics-strip">
         <div class="metric-card"><small>Setup WNS / TNS</small><strong id="kWns">--</strong></div>
         <div class="metric-card"><small>Hold WNS</small><strong id="kHold">--</strong></div>
         <div class="metric-card"><small>Fmax / StdCells</small><strong id="kCells">--</strong></div>
         <div class="metric-card"><small>Die / Cell Area</small><strong id="kArea">--</strong></div>
         <div class="metric-card"><small>DRC / Power</small><strong id="kPow">--</strong></div>
-        <a id="btnDownloadArtifacts" class="btn green" style="display:none; align-self:center;" download>Download GDSII (.zip)</a>
+        <a id="btnDownloadArtifacts" class="btn green" style="display:none; align-self:center;" download>
+          <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          GDSII (.zip)
+        </a>
       </div>
 
       <div class="subbar">
@@ -253,18 +350,24 @@
         <span id="sourceBadge" class="status-badge">Verified OpenROAD Sample (alu_32 @ nangate45)</span>
       </div>
 
-      <!-- TAB 1: FULL-HEIGHT OPENROAD IMAGE VIEWER -->
       <div id="tabViewer" class="panel" style="flex:1;">
         <div class="panel-head">
-          <div style="display:flex; gap:8px; align-items:center;">
-            <span>OpenROAD View:</span>
-            <select id="viewSelect" style="width:auto; padding:4px 10px; font-size:12.5px;"></select>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <span style="color:var(--muted); font-weight:500;">OpenROAD Layer</span>
+            <select id="viewSelect" style="width:auto; padding:5px 10px; font-size:12.5px;"></select>
           </div>
           <div style="display:flex; gap:6px; align-items:center;">
-            <button id="btnZoomIn" class="btn" type="button" style="padding:4px 10px;">+</button>
-            <button id="btnZoomOut" class="btn" type="button" style="padding:4px 10px;">-</button>
-            <button id="btnZoomFit" class="btn" type="button" style="padding:4px 10px;">Fit</button>
-            <a id="btnOpenImgRaw" class="btn" href="./sample_alu32/final_all.webp" target="_blank" rel="noopener" style="padding:4px 10px;">Full Image &#8599;</a>
+            <button id="btnZoomOut" class="btn icon-only" type="button" title="Zoom Out" aria-label="Zoom Out">
+              <svg class="ico" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            </button>
+            <button id="btnZoomIn" class="btn icon-only" type="button" title="Zoom In" aria-label="Zoom In">
+              <svg class="ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            </button>
+            <button id="btnZoomFit" class="btn" type="button" style="padding:5px 12px;">Fit</button>
+            <a id="btnOpenImgRaw" class="btn" href="./sample_alu32/final_all.webp" target="_blank" rel="noopener" style="padding:5px 12px;">
+              Open
+              <svg class="ico" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+            </a>
           </div>
         </div>
         <div id="viewportBox" class="viewport-wrap">
@@ -272,7 +375,6 @@
         </div>
       </div>
 
-      <!-- TAB 2: STAGES TABLE -->
       <div id="tabStages" class="panel" style="flex:1; display:none; overflow:auto;">
         <table class="clean">
           <thead><tr><th>Stage</th><th>WNS (ns)</th><th>StdCells</th><th>Details</th></tr></thead>
@@ -280,53 +382,58 @@
         </table>
       </div>
 
-      <!-- TAB 3: TIMING REPORT -->
       <div id="tabReport" class="panel" style="flex:1; display:none;">
         <pre id="reportText" class="codeview"></pre>
       </div>
 
-      <!-- TAB 4: GENERATED CONFIGS -->
       <div id="tabConfig" class="panel" style="flex:1; display:none;">
         <pre id="configText" class="codeview"></pre>
       </div>
     </section>
   </main>
 
-  <!-- CLEAN 2-STEP CLOUD RUNNER MODAL -->
+  <!-- APPLE SHEET MODAL FOR COLAB & KAGGLE -->
   <div id="runnerModal" class="modal-bg" role="dialog" aria-modal="true" aria-label="Run OpenROAD in Cloud">
     <div class="modal">
       <div class="modal-head">
-        <span>Run Unmodified OpenROAD in Cloud</span>
-        <button id="btnCloseModal" class="btn" type="button" style="padding:3px 9px;">&times;</button>
+        <span>Run OpenROAD in Cloud</span>
+        <button id="btnCloseModal" class="btn icon-only" type="button" aria-label="Close">
+          <svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
       </div>
       <div class="modal-body">
         <div class="step-box">
-          <strong>Step 1 — Copy your single Run Key</strong>
+          <strong>1. Copy Run Key</strong>
           <div class="key-row">
             <input id="inRunKey" readonly value="Generating..." />
-            <button id="btnCopyKey" class="btn primary" type="button" style="white-space:nowrap;">Copy Key</button>
+            <button id="btnCopyKey" class="btn primary" type="button" style="white-space:nowrap;">
+              <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              Copy Key
+            </button>
           </div>
         </div>
 
         <div class="step-box">
-          <strong>Step 2 — Open Colab or Kaggle, paste Run Key, press Play &#9654;</strong>
+          <strong>2. Launch Colab or Kaggle, paste Run Key, and press Play</strong>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <a class="btn green" href="https://colab.research.google.com/github/dileep12072024-sudo/OpenROAD-OmniStudio/blob/main/colab/openroad_colab_runner.ipynb" target="_blank" rel="noopener">Open in Google Colab &#8599;</a>
-            <a class="btn" href="https://www.kaggle.com/code" target="_blank" rel="noopener">Open Kaggle (Import GitHub Notebook) &#8599;</a>
+            <a class="btn green" href="https://colab.research.google.com/github/dileep12072024-sudo/OpenROAD-OmniStudio/blob/main/colab/openroad_colab_runner.ipynb" target="_blank" rel="noopener">Open in Google Colab</a>
+            <a class="btn" href="https://www.kaggle.com/code" target="_blank" rel="noopener">Open Kaggle</a>
           </div>
-          <span class="hint">In Kaggle: <em>Create &rarr; New Notebook &rarr; File &rarr; Import Notebook &rarr; GitHub</em> &rarr; <code>dileep12072024-sudo/OpenROAD-OmniStudio</code>.</span>
+          <p class="hint">On Kaggle: <em>File &rarr; Import Notebook &rarr; GitHub</em> &rarr; <code>dileep12072024-sudo/OpenROAD-OmniStudio</code>.</p>
         </div>
 
         <div class="step-box">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong>Status: <span id="modalStatus">Waiting for runner...</span></strong>
-            <button id="btnCopyResume" class="btn" type="button" style="padding:4px 9px; font-size:12px;">Copy Resume Key</button>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <strong style="font-size:12.5px;">Status: <span id="modalStatus">Waiting for runner...</span></strong>
+            <button id="btnCopyResume" class="btn" type="button" style="padding:5px 11px; font-size:12px;">Copy Resume Key</button>
           </div>
-          <span class="hint">Checkpoints are saved after each stage for 24h. If Colab resets after 90 min, paste the Resume Key and press Play &#9654;.</span>
+          <p class="hint">Stage checkpoints persist for 24h at Cloudflare Edge. If Colab disconnects at 90 min, paste the Resume Key and press Play.</p>
         </div>
       </div>
     </div>
   </div>
+
+  <div id="toast" class="toast">Copied to clipboard</div>
 
 <script>
 const PRESETS = {
@@ -356,13 +463,14 @@ const IMG_LABELS = {
   "final_worst_path.webp": "Worst Timing Path",
 };
 
-let state = {
-  backendOnline: false,
-  sampleSummary: null,
-  sampleReport: "",
-  liveJob: null,
-  zoom: 1, panX: 0, panY: 0,
-};
+let state = { backendOnline: false, liveJob: null, zoom: 1, panX: 0, panY: 0 };
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 1800);
+}
 
 function getSpec() {
   return {
@@ -375,6 +483,11 @@ function getSpec() {
     routing_layer_adjustment: parseFloat(document.getElementById("inRouteAdj").value) || 0.20,
     verilog_source: document.getElementById("inRtl").value
   };
+}
+
+function updateLineStats() {
+  const lines = (document.getElementById("inRtl").value || "").split("\n").length;
+  document.getElementById("lineStats").textContent = `${lines} lines`;
 }
 
 function setScreen(name) {
@@ -458,8 +571,6 @@ async function loadVerifiedSample() {
       fetch("./sample_alu32/summary.json").then(r => r.json()),
       fetch("./sample_alu32/6_finish.rpt").then(r => r.text()),
     ]);
-    state.sampleSummary = sum;
-    state.sampleReport = rpt;
     applyMetrics(sum.metrics, `Verified OpenROAD Sample (${sum.design_name} @ ${sum.platform})`, sum.stages);
     populateViews(sum.images.map(i => ({ label: IMG_LABELS[i.id] || i.label, url: `./sample_alu32/${i.id}` })));
     document.getElementById("reportText").textContent = rpt;
@@ -513,16 +624,18 @@ async function openCloudRunnerModal() {
           }
           document.getElementById("runnerModal").classList.remove("open");
           setScreen("results");
+          showToast("OpenROAD run completed");
         }
       } catch {}
     }, 3000);
-  } catch (e) {
+  } catch {
     document.getElementById("modalStatus").textContent = "Failed to reach broker";
   }
 }
 
 async function init() {
   document.getElementById("inRtl").value = PRESETS.alu_32.rtl;
+  updateLineStats();
   updateConfigPreview();
   try {
     const r = await fetch("/health");
@@ -531,7 +644,8 @@ async function init() {
   await loadVerifiedSample();
 }
 
-// Navigation & Events
+document.getElementById("inRtl").addEventListener("input", updateLineStats);
+document.getElementById("inDesign").addEventListener("input", updateConfigPreview);
 document.getElementById("navCode").addEventListener("click", () => setScreen("code"));
 document.getElementById("navResults").addEventListener("click", () => setScreen("results"));
 document.getElementById("btnRunCloud").addEventListener("click", openCloudRunnerModal);
@@ -540,16 +654,13 @@ document.getElementById("btnCloseModal").addEventListener("click", () => documen
 document.getElementById("btnViewSample").addEventListener("click", () => { loadVerifiedSample(); setScreen("results"); setResultTab("viewer"); });
 
 document.getElementById("btnCopyKey").addEventListener("click", () => {
-  const val = document.getElementById("inRunKey").value;
-  navigator.clipboard?.writeText(val);
-  document.getElementById("btnCopyKey").textContent = "Copied!";
-  setTimeout(() => { document.getElementById("btnCopyKey").textContent = "Copy Key"; }, 1600);
+  navigator.clipboard?.writeText(document.getElementById("inRunKey").value);
+  showToast("Run Key copied to clipboard");
 });
 document.getElementById("btnCopyResume").addEventListener("click", () => {
   if (!state.liveJob) return;
   navigator.clipboard?.writeText(`${state.liveJob.job_id}.resume.${state.liveJob.resume_token}`);
-  document.getElementById("btnCopyResume").textContent = "Resume Key Copied!";
-  setTimeout(() => { document.getElementById("btnCopyResume").textContent = "Copy Resume Key"; }, 1600);
+  showToast("Resume Key copied to clipboard");
 });
 
 document.getElementById("presetSel").addEventListener("change", (e) => {
@@ -561,6 +672,7 @@ document.getElementById("presetSel").addEventListener("change", (e) => {
   document.getElementById("inDensity").value = p.density;
   document.getElementById("inRouteAdj").value = p.adj;
   document.getElementById("inRtl").value = p.rtl;
+  updateLineStats();
   updateConfigPreview();
 });
 
@@ -587,8 +699,10 @@ document.getElementById("btnZoomOut").addEventListener("click", () => { state.zo
 document.getElementById("btnZoomFit").addEventListener("click", () => { state.zoom = 1; state.panX = 0; state.panY = 0; applyImageTransform(); });
 
 document.getElementById("btnTheme").addEventListener("click", () => {
-  document.body.classList.toggle("dark");
-  document.getElementById("btnTheme").textContent = document.body.classList.contains("dark") ? "Light" : "Dark";
+  const dark = document.body.classList.toggle("dark");
+  document.getElementById("themeIcon").innerHTML = dark
+    ? '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>'
+    : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
 });
 
 window.addEventListener("keydown", (e) => {
