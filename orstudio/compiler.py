@@ -108,7 +108,7 @@ def build_bwrap_orfs_command(rootfs: Path, workdir: Path, make_target: str = "fi
         "export QT_QPA_PLATFORM=offscreen; "
         "source /OpenROAD-flow-scripts/env.sh; "
         "cd /OpenROAD-flow-scripts/flow; "
-        f"make WORK_HOME=/work DESIGN_CONFIG=/work/config.mk {make_target}"
+        f"make WORK_HOME=/tmp/work DESIGN_CONFIG=/tmp/work/config.mk {make_target}"
     )
     cmd = ["bwrap"]
     if unshare_net:
@@ -119,7 +119,7 @@ def build_bwrap_orfs_command(rootfs: Path, workdir: Path, make_target: str = "fi
         "--dev", "/dev",
         "--proc", "/proc",
         "--tmpfs", "/tmp",
-        "--bind", ws, "/work",
+        "--bind", ws, "/tmp/work",
         "--",
         "/bin/bash", "-lc", inner_script,
     ])

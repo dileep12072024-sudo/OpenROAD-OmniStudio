@@ -165,7 +165,7 @@ class TestOpenROADOmniStudio(unittest.TestCase):
             cmd = build_bwrap_orfs_command(rootfs, work, make_target="synth")
             self.assertIn("--unshare-net", cmd)
             self.assertIn("--ro-bind", cmd)
-            self.assertIn("WORK_HOME=/work DESIGN_CONFIG=/work/config.mk synth", cmd[-1])
+            self.assertIn("WORK_HOME=/tmp/work DESIGN_CONFIG=/tmp/work/config.mk synth", cmd[-1])
 
             logs = work / "logs" / "nangate45" / "alu" / "base"
             logs.mkdir(parents=True)
