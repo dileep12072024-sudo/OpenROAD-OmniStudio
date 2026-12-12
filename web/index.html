@@ -110,9 +110,15 @@
   }
   .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   @media (max-width: 700px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
-  .kpi { background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
-  .kpi small { display: block; font-size: 11px; color: var(--muted); font-weight: 700; }
-  .kpi strong { font-size: 17px; font-family: ui-monospace, monospace; }
+  .kpi { background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; }
+  .kpi small { display: block; font-size: 10.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+  .kpi strong { font-size: 15px; font-family: ui-monospace, monospace; }
+  .stage-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; font-family: ui-monospace, monospace; }
+  .stage-tbl th, .stage-tbl td { border-bottom: 1px solid var(--border); padding: 5px 6px; text-align: left; }
+  .stage-tbl th { color: var(--muted); font-family: inherit; font-weight: 700; font-size: 11px; background: var(--surface-2); }
+  .canvas-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
+  .canvas-bar label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+  .canvas-bar input[type="checkbox"] { width: auto; }
   pre.out {
     margin: 0; background: var(--code-bg); color: var(--code-text); padding: 10px 12px; border-radius: 6px;
     font-family: ui-monospace, monospace; font-size: 12px; min-height: 290px; max-height: 360px; overflow: auto; white-space: pre-wrap;
@@ -232,30 +238,55 @@
         </div>
         <div class="card-body">
           <div class="kpi-row">
-            <div class="kpi"><small>WNS (Setup)</small><strong id="kWns">--</strong></div>
-            <div class="kpi"><small>Die Area</small><strong id="kArea">--</strong></div>
-            <div class="kpi"><small>Congestion</small><strong id="kCong">--</strong></div>
-            <div class="kpi"><small>Est. Power</small><strong id="kPow">--</strong></div>
+            <div class="kpi"><small>Setup WNS / TNS</small><strong id="kWns">--</strong></div>
+            <div class="kpi"><small>Hold WNS</small><strong id="kHold">--</strong></div>
+            <div class="kpi"><small>Die / Cell Area</small><strong id="kArea">--</strong></div>
+            <div class="kpi"><small>StdCells / Depth</small><strong id="kCells">--</strong></div>
+            <div class="kpi"><small>Congestion (H/V)</small><strong id="kCong">--</strong></div>
+            <div class="kpi"><small>Est. Wirelength</small><strong id="kWire">--</strong></div>
+            <div class="kpi"><small>DRC / Antenna</small><strong id="kDrc">--</strong></div>
+            <div class="kpi"><small>Power (Int/Sw/Lk)</small><strong id="kPow">--</strong></div>
           </div>
-          <canvas id="dieCanvas" width="900" height="450"></canvas>
+          <div class="canvas-bar">
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <label><input type="checkbox" id="chkPdn" checked /> PDN Grid</label>
+              <label><input type="checkbox" id="chkRows" checked /> StdCell Rows</label>
+              <label><input type="checkbox" id="chkRoutes" checked /> Metal Tracks</label>
+              <span id="coordReadout" style="font-family:ui-monospace,monospace;">(0.0, 0.0) &mu;m</span>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button class="btn" id="btnZoomIn" type="button" style="padding:3px 8px;">+</button>
+              <button class="btn" id="btnZoomOut" type="button" style="padding:3px 8px;">-</button>
+              <button class="btn" id="btnZoomFit" type="button" style="padding:3px 8px;">Fit</button>
+              <span id="sourceBadge" class="pill" style="font-size:11px; padding:2px 8px;">Browser Estimate</span>
+            </div>
+          </div>
+          <canvas id="dieCanvas" width="900" height="440"></canvas>
           <p class="muted">
-            Fixes ORFS Web GUI #4932: crisp GCell grid boundaries, zero-click instant charts, and unified setup/hold diagnostics.
+            Interactive OpenROAD view: drag to pan, scroll to zoom, toggle PDN/StdCell/Metal layers. Exact DRC, 441-key OpenSTA &amp; GDSII come from running in Colab.
           </p>
         </div>
       </div>
 
       <div class="card">
         <div class="card-head">
-          <span>2B. Output Console, ORFS Files &amp; Silicon (.zip)</span>
+          <span>2B. Stage PPA Table, ORFS Files &amp; Silicon (.zip)</span>
         </div>
         <div class="card-body">
           <div class="tabs">
-            <button class="btn tab active" data-tab="config" type="button">config.mk + SDC</button>
+            <button class="btn tab active" data-tab="stages" type="button">6-Stage PPA</button>
+            <button class="btn tab" data-tab="config" type="button">config.mk + SDC</button>
             <button class="btn tab" data-tab="sandbox" type="button">Hardened Sandbox</button>
             <button class="btn tab" data-tab="audit" type="button">Colab Job &amp; Security</button>
             <a class="btn run" id="btnDownloadArtifacts" style="display:none; text-decoration:none;" download>Download Silicon (.zip)</a>
           </div>
-          <pre id="rightConsole" class="out">Press F9 or click "Compile &amp; Run" to view generated output...</pre>
+          <div id="stageTableWrap" style="max-height:240px; overflow:auto; border:1px solid var(--border); border-radius:6px;">
+            <table class="stage-tbl">
+              <thead><tr><th>Stage</th><th>WNS (ns)</th><th>StdCells</th><th>Cong (%)</th><th>Status</th></tr></thead>
+              <tbody id="stageTbody"></tbody>
+            </table>
+          </div>
+          <pre id="rightConsole" class="out" style="display:none; min-height:240px;">Press F9 or click "Compile &amp; Run" to view generated output...</pre>
 
           <div style="border-top:1px solid var(--border); padding-top:8px; display:flex; flex-direction:column; gap:6px;">
             <strong style="font-size:12px;">ORFS Hardening &amp; Bugfixes Active</strong>
@@ -293,7 +324,7 @@ const PROFILE = {
   gf180: { area: 15.80, delay: 185, wire: 1.25 }
 };
 
-let appState = { view: "floorplan", rightTab: "config", lastResult: null, backendOnline: false };
+let appState = { view: "floorplan", rightTab: "stages", lastResult: null, backendOnline: false, zoom: 1, panX: 0, panY: 0 };
 
 function getSpec() {
   return {
@@ -321,12 +352,29 @@ function browserFallbackFlow(spec) {
   const dieArea = +(cellArea / (spec.core_utilization / 100) * 1.08).toFixed(2);
   const critNs = +((depth * p.delay * p.wire * (1 + Math.max(0, spec.place_density - 0.65) * 0.45)) / 1000).toFixed(3);
   const wnsNs = +(spec.clock_period_ns - critNs).toFixed(3);
+  const tnsNs = +(Math.min(0, wnsNs * Math.max(1, Math.floor(depth / 2)))).toFixed(3);
+  const holdWns = +(0.085 - Math.max(0, (spec.routing_layer_adjustment - 0.5) * 0.04)).toFixed(3);
   const cong = +Math.min(99, Math.max(3, spec.place_density * 48 + spec.routing_layer_adjustment * 42)).toFixed(1);
   const powerMw = +((stdcells * (1000 / Math.max(0.5, spec.clock_period_ns)) * p.delay) / 1e6).toFixed(3);
+  const wireUm = Math.round(stdcells * Math.sqrt(dieArea) * 0.14);
+  const drc = cong > 82 ? Math.round((cong - 80) * 2) : 0;
+  const stages = [
+    { stage: "1_synth", wns_ns: +(wnsNs * 1.08).toFixed(3), stdcells, congestion_pct: 0.0, status: "estimated" },
+    { stage: "2_floorplan", wns_ns: +(wnsNs * 1.04).toFixed(3), stdcells, congestion_pct: 0.0, status: "estimated" },
+    { stage: "3_place", wns_ns: +(wnsNs * 0.94).toFixed(3), stdcells: Math.round(stdcells * 1.04), congestion_pct: +(cong * 0.45).toFixed(1), status: "estimated" },
+    { stage: "4_cts", wns_ns: +(wnsNs * 0.90).toFixed(3), stdcells: Math.round(stdcells * 1.09), congestion_pct: +(cong * 0.65).toFixed(1), status: "estimated" },
+    { stage: "5_route", wns_ns: wnsNs, stdcells: Math.round(stdcells * 1.12), congestion_pct: cong, status: "estimated" },
+    { stage: "6_finish", wns_ns: wnsNs, stdcells: Math.round(stdcells * 1.12), congestion_pct: cong, status: drc === 0 ? "clean" : `${drc} DRC` },
+  ];
   return {
     ok: true,
     backend: "cloudflare_edge_browser_engine",
-    metrics: { stdcells, logic_depth: depth, cell_area_um2: cellArea, die_area_um2: dieArea, critical_path_ns: critNs, wns_ns: wnsNs, congestion_pct: cong, total_power_mw: powerMw }
+    stages,
+    metrics: {
+      stdcells, logic_depth: depth, cell_area_um2: cellArea, die_area_um2: dieArea,
+      critical_path_ns: critNs, wns_ns: wnsNs, tns_ns: tnsNs, hold_wns_ns: holdWns,
+      congestion_pct: cong, wirelength_um: wireUm, drc_violations: drc, total_power_mw: powerMw,
+    }
   };
 }
 
@@ -346,116 +394,225 @@ function drawSilicon() {
   const c = document.getElementById("dieCanvas");
   const ctx = c.getContext("2d");
   const W = c.width, H = c.height;
-  ctx.fillStyle = "#0c141f";
+  ctx.fillStyle = "#10161e";
   ctx.fillRect(0, 0, W, H);
 
   const spec = getSpec();
   const res = appState.lastResult || browserFallbackFlow(spec);
   const m = res.metrics;
+  const showPdn = document.getElementById("chkPdn").checked;
+  const showRows = document.getElementById("chkRows").checked;
+  const showRoutes = document.getElementById("chkRoutes").checked;
 
-  const pad = 38, dw = W - pad * 2, dh = H - pad * 2;
-  ctx.strokeStyle = "#3b82f6";
-  ctx.lineWidth = 2;
+  ctx.save();
+  ctx.translate(W / 2 + appState.panX, H / 2 + appState.panY);
+  ctx.scale(appState.zoom, appState.zoom);
+  ctx.translate(-W / 2, -H / 2);
+
+  const pad = 42, dw = W - pad * 2, dh = H - pad * 2;
+  const sideUm = Math.sqrt(m.die_area_um2 || 4000);
+  // Die boundary & Core Ring
+  ctx.strokeStyle = "#4b83b8";
+  ctx.lineWidth = 1.8;
   ctx.strokeRect(pad, pad, dw, dh);
 
-  const margin = 22;
+  const margin = 24;
   const cx = pad + margin, cy = pad + margin, cw = dw - margin * 2, ch = dh - margin * 2;
-  ctx.strokeStyle = "#334155";
-  ctx.setLineDash([5, 5]);
+  ctx.strokeStyle = "#4c5c70";
+  ctx.setLineDash([5, 4]);
   ctx.strokeRect(cx, cy, cw, ch);
   ctx.setLineDash([]);
 
-  // Perimeter I/O pins
-  ctx.fillStyle = "#f59e0b";
+  // Standard-cell VDD/GND site rows
+  if (showRows) {
+    ctx.strokeStyle = "rgba(100,116,139,0.22)";
+    ctx.lineWidth = 0.8;
+    const rowCount = 24;
+    for (let i = 1; i < rowCount; i++) {
+      const y = cy + (i * ch) / rowCount;
+      ctx.beginPath(); ctx.moveTo(cx, y); ctx.lineTo(cx + cw, y); ctx.stroke();
+    }
+  }
+
+  // PDN Power Straps (M4 vertical + M5 horizontal muted red/amber)
+  if (showPdn) {
+    ctx.strokeStyle = "rgba(180, 120, 60, 0.28)";
+    ctx.lineWidth = 2.5;
+    for (let i = 1; i <= 6; i++) {
+      const x = cx + (i * cw) / 7;
+      ctx.beginPath(); ctx.moveTo(x, pad + 4); ctx.lineTo(x, H - pad - 4); ctx.stroke();
+    }
+    for (let j = 1; j <= 3; j++) {
+      const y = cy + (j * ch) / 4;
+      ctx.beginPath(); ctx.moveTo(pad + 4, y); ctx.lineTo(W - pad - 4, y); ctx.stroke();
+    }
+  }
+
+  // Perimeter I/O Pins
+  const ioNames = ["clk", "rst", "in[0]", "in[3]", "in[7]", "op[0]", "op[1]", "out[0]", "out[7]", "out[15]"];
   for (let i = 0; i < 16; i++) {
-    ctx.fillRect(cx + (i + 0.5) * (cw / 16) - 4, pad - 5, 8, 10);
-    ctx.fillRect(cx + (i + 0.5) * (cw / 16) - 4, H - pad - 5, 8, 10);
+    const px = cx + (i + 0.5) * (cw / 16);
+    ctx.fillStyle = i === 0 ? "#d99b26" : "#6c8ba8";
+    ctx.fillRect(px - 3, pad - 5, 6, 9);
+    ctx.fillRect(px - 3, H - pad - 4, 6, 9);
+    if (i < ioNames.length && i % 2 === 0) {
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "9px ui-monospace, monospace";
+      ctx.fillText(ioNames[i], px - 8, pad - 9);
+    }
   }
 
   if (appState.view === "floorplan") {
-    const cols = 14, rows = 8;
-    const cellW = cw / cols, cellH = ch / rows;
-    for (let r = 0; r < rows; r++) {
-      for (let col = 0; col < cols; col++) {
-        const hash = ((r * 31 + col * 17 + spec.design_name.length) % 100) / 100;
-        if (hash > spec.place_density) continue;
-        ctx.fillStyle = hash < 0.22 ? "#0284c7" : (hash < 0.45 ? "#10b981" : "#6366f1");
-        ctx.fillRect(cx + col * cellW + 3, cy + r * cellH + 3, cellW - 6, cellH - 6);
+    // Detailed row-aligned stdcells (Flip-Flops vs Combinational) + Metal tracks
+    const rowCount = 24;
+    const rowH = ch / rowCount;
+    for (let r = 0; r < rowCount; r++) {
+      let xCur = cx + 2;
+      let idx = 0;
+      while (xCur < cx + cw - 12) {
+        const h = ((r * 37 + idx * 53 + spec.design_name.length * 11) % 100) / 100;
+        const w = 6 + ((r * 13 + idx * 7) % 16);
+        if (h < spec.place_density) {
+          const isFF = h < 0.14;
+          ctx.fillStyle = isFF ? "#c5892b" : (h < 0.42 ? "#356a99" : "#2c7a5b");
+          ctx.fillRect(xCur, cy + r * rowH + 1.5, Math.min(w, cx + cw - xCur - 2), rowH - 3);
+        }
+        xCur += w + 3;
+        idx++;
+      }
+    }
+    if (showRoutes) {
+      ctx.strokeStyle = "rgba(148, 184, 218, 0.25)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 28; i++) {
+        const x1 = cx + ((i * 73) % Math.floor(cw));
+        const y1 = cy + ((i * 41) % Math.floor(ch));
+        const x2 = cx + (((i + 5) * 97) % Math.floor(cw));
+        const y2 = cy + (((i + 3) * 67) % Math.floor(ch));
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y1); ctx.lineTo(x2, y2); ctx.stroke();
       }
     }
   } else if (appState.view === "congestion") {
     const cols = 16, rows = 9;
     const gw = cw / cols, gh = ch / rows;
+    let peakVal = 0, peakX = 0, peakY = 0;
     for (let r = 0; r < rows; r++) {
       for (let col = 0; col < cols; col++) {
         const dist = Math.hypot(col - cols / 2, r - rows / 2) / 9;
         const val = Math.max(0.05, Math.min(1.0, (m.congestion_pct / 100) * (1.25 - dist * 0.7)));
-        ctx.fillStyle = val > 0.75 ? "rgba(239,68,68,0.65)" : (val > 0.45 ? "rgba(245,158,11,0.55)" : "rgba(16,185,129,0.35)");
+        if (val > peakVal) { peakVal = val; peakX = cx + col * gw; peakY = cy + r * gh; }
+        ctx.fillStyle = val > 0.75 ? "rgba(185,55,55,0.62)" : (val > 0.45 ? "rgba(185,120,30,0.52)" : "rgba(47,133,90,0.34)");
         ctx.fillRect(cx + col * gw, cy + r * gh, gw, gh);
-        // Clear crisp GCell boundaries (fixes ORFS #4932)
-        ctx.strokeStyle = "rgba(226,232,240,0.45)";
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(203,213,225,0.32)";
+        ctx.lineWidth = 0.8;
         ctx.strokeRect(cx + col * gw, cy + r * gh, gw, gh);
       }
     }
+    ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2;
+    ctx.strokeRect(peakX, peakY, gw, gh);
+    ctx.fillStyle = "#fde68a"; ctx.font = "bold 10px ui-monospace, monospace";
+    ctx.fillText(`Peak RUDY ${(peakVal * 100).toFixed(0)}%`, peakX + 4, peakY + 13);
   } else if (appState.view === "cts") {
-    const rootX = W / 2, rootY = cy + 18;
-    const branches = [[cx + cw * 0.25, cy + ch * 0.4], [cx + cw * 0.75, cy + ch * 0.4]];
-    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3;
-    for (const [bx, by] of branches) {
-      ctx.beginPath(); ctx.moveTo(rootX, rootY); ctx.lineTo(bx, rootY); ctx.lineTo(bx, by); ctx.stroke();
-      for (const dy of [-60, 60]) {
-        for (const dx of [-95, 95]) {
-          ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + dx, by + dy); ctx.stroke();
-          ctx.fillStyle = "#22d3ee"; ctx.fillRect(bx + dx - 7, by + dy - 7, 14, 14);
+    const rootX = cx + (cw / 32), rootY = pad;
+    const hubY = cy + ch * 0.16;
+    const l1 = [[cx + cw * 0.25, cy + ch * 0.46], [cx + cw * 0.75, cy + ch * 0.46]];
+    ctx.strokeStyle = "#5b9bd5"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(rootX, rootY); ctx.lineTo(W / 2, rootY); ctx.lineTo(W / 2, hubY); ctx.stroke();
+    for (const [bx, by] of l1) {
+      ctx.beginPath(); ctx.moveTo(W / 2, hubY); ctx.lineTo(bx, hubY); ctx.lineTo(bx, by); ctx.stroke();
+      for (const dy of [-ch * 0.22, ch * 0.22]) {
+        for (const dx of [-cw * 0.13, cw * 0.13]) {
+          const sx = bx + dx, sy = by + dy;
+          ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(sx, by); ctx.lineTo(sx, sy); ctx.stroke();
+          ctx.fillStyle = "#c5892b"; ctx.fillRect(sx - 5, sy - 5, 10, 10);
+          ctx.fillStyle = "#cbd5e1"; ctx.font = "9px ui-monospace, monospace";
+          ctx.fillText("FF", sx + 7, sy + 3);
         }
       }
-      ctx.fillStyle = "#0ea5e9"; ctx.beginPath(); ctx.arc(bx, by, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#4b83b8"; ctx.fillRect(bx - 6, by - 6, 12, 12);
+      ctx.fillStyle = "#e2e8f0"; ctx.font = "9px ui-monospace, monospace";
+      ctx.fillText("CLKBUF_X8", bx + 8, by + 3);
     }
-    ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(rootX, rootY, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#d99b26"; ctx.beginPath(); ctx.arc(rootX, rootY, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillText("clk root (0 ps)", rootX + 9, rootY + 11);
   } else {
-    const pts = [[cx + 45, cy + ch * 0.72], [cx + cw * 0.30, cy + ch * 0.34], [cx + cw * 0.56, cy + ch * 0.60], [cx + cw * 0.86, cy + ch * 0.25]];
-    ctx.strokeStyle = m.wns_ns < 0 ? "#ef4444" : "#34d399";
-    ctx.lineWidth = 3.5;
+    const nodes = [
+      { x: cx + 48, y: cy + ch * 0.74, lbl: "Launch FF (0.00ns)" },
+      { x: cx + cw * 0.29, y: cy + ch * 0.34, lbl: "NAND2_X2 (+0.28ns)" },
+      { x: cx + cw * 0.57, y: cy + ch * 0.61, lbl: "FA_X1 (+0.64ns)" },
+      { x: cx + cw * 0.85, y: cy + ch * 0.24, lbl: `Capture FF (WNS ${m.wns_ns}ns)` },
+    ];
+    ctx.strokeStyle = m.wns_ns < 0 ? "#dc2626" : "#2f9e66";
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+    nodes.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
     ctx.stroke();
-    pts.forEach(([x, y], i) => {
-      ctx.fillStyle = i === 0 || i === pts.length - 1 ? "#f59e0b" : "#38bdf8";
-      ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill();
+    nodes.forEach((p, i) => {
+      ctx.fillStyle = i === 0 || i === nodes.length - 1 ? "#c5892b" : "#4b83b8";
+      ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 10.5px ui-monospace, monospace";
+      ctx.fillText(p.lbl, p.x + 10, p.y - 6);
     });
   }
 
+  // Scale Bar (um)
+  ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
+  const barPx = 80;
+  const barUm = ((barPx / cw) * sideUm).toFixed(1);
+  ctx.beginPath(); ctx.moveTo(W - pad - barPx, H - 18); ctx.lineTo(W - pad, H - 18); ctx.stroke();
+  ctx.fillStyle = "#cbd5e1"; ctx.font = "10.5px ui-monospace, monospace";
+  ctx.fillText(`${barUm} um`, W - pad - barPx, H - 23);
+
+  ctx.restore();
+
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "bold 12px ui-monospace, monospace";
-  ctx.fillText(`${spec.design_name} • ${spec.platform} • ${m.stdcells} stdcells • ${appState.view.toUpperCase()}`, cx + 8, pad + 15);
+  ctx.fillText(`${spec.design_name} • ${spec.platform} • ${m.stdcells} stdcells • ${sideUm.toFixed(1)}x${sideUm.toFixed(1)} um • ${appState.view.toUpperCase()}`, 14, 20);
 }
 
 function updateBundleConsole() {
   const spec = getSpec();
+  const isStages = appState.rightTab === "stages";
+  document.getElementById("stageTableWrap").style.display = isStages ? "block" : "none";
   const el = document.getElementById("rightConsole");
+  el.style.display = isStages ? "none" : "block";
+  if (isStages) {
+    const stages = appState.lastResult?.stages || browserFallbackFlow(spec).stages || [];
+    const tb = document.getElementById("stageTbody");
+    tb.innerHTML = stages.map(s => `<tr><td>${s.stage}</td><td>${s.wns_ns ?? "--"}</td><td>${s.stdcells ?? "--"}</td><td>${s.congestion_pct ?? 0}%</td><td>${s.status || "ok"}</td></tr>`).join("");
+    return;
+  }
   if (appState.rightTab === "config") {
     el.textContent = `# config.mk (ORFS #4900 & #4940 safe)\nexport DESIGN_NAME = ${spec.design_name}\nexport PLATFORM = ${spec.platform}\nexport CORE_UTILIZATION = ${spec.core_utilization}\nexport PLACE_DENSITY = ${spec.place_density}\nexport FASTROUTE_TCL = $(WORK_HOME)/fastroute_omni.tcl\n\n# constraints.sdc\ncreate_clock -name core_clk -period ${spec.clock_period_ns.toFixed(3)} [get_ports clk]\nset_input_delay ${(spec.clock_period_ns * 0.2).toFixed(3)} -clock core_clk [all_inputs]\n\n# fastroute_omni.tcl\nset_global_routing_layer_adjustment * ${spec.routing_layer_adjustment.toFixed(2)}`;
   } else if (appState.rightTab === "sandbox") {
     el.textContent = `docker run --rm --init \\\n  --cap-drop=ALL --security-opt=no-new-privileges \\\n  --pids-limit=512 --memory=4g --cpus=2.0 \\\n  --network=none \\\n  -v "$PWD:/work:rw" openroad/orfs:latest \\\n  bash -euo pipefail -c 'exec "$@"' -- make DESIGN_CONFIG=/work/config.mk`;
   } else {
-    el.textContent = JSON.stringify(appState.lastAudit || { note: "Connect backend or run CLI `orstudio audit <dir>` to scan real ORFS scripts." }, null, 2);
+    el.textContent = JSON.stringify(appState.lastAudit || { note: "Connect backend or click 'Run Real OpenROAD in Colab' for signed 441-key OpenROAD output." }, null, 2);
   }
+}
+
+function applyMetricsToUi(m, sourceLabel = "Browser Estimate") {
+  document.getElementById("kWns").textContent = `${m.wns_ns >= 0 ? "+" : ""}${m.wns_ns} / ${m.tns_ns ?? 0} ns`;
+  document.getElementById("kWns").style.color = m.wns_ns >= 0 ? "var(--ok)" : "var(--danger)";
+  document.getElementById("kHold").textContent = m.hold_wns_ns !== undefined ? `${m.hold_wns_ns >= 0 ? "+" : ""}${m.hold_wns_ns} ns` : "--";
+  document.getElementById("kArea").textContent = `${m.die_area_um2} / ${m.cell_area_um2 ?? "--"}`;
+  document.getElementById("kCells").textContent = `${m.stdcells ?? "--"} / d=${m.logic_depth ?? "--"}`;
+  document.getElementById("kCong").textContent = `${m.congestion_pct}%`;
+  document.getElementById("kWire").textContent = m.wirelength_um !== undefined ? `${m.wirelength_um} um` : "--";
+  document.getElementById("kDrc").textContent = `${m.drc_violations ?? 0} DRC`;
+  document.getElementById("kPow").textContent = `${m.total_power_mw} mW`;
+  document.getElementById("sourceBadge").textContent = sourceLabel;
+  drawSilicon();
 }
 
 async function runFlowAction() {
   const spec = getSpec();
   let res = null;
   try { res = await apiCall("or_run_flow", { spec, prefer_native: true }); } catch {}
+  const isReal = Boolean(res && res.ok && res.backend !== "analytical_simulator");
   if (!res || !res.ok) res = browserFallbackFlow(spec);
   appState.lastResult = res;
-  const m = res.metrics;
-  document.getElementById("kWns").textContent = `${m.wns_ns >= 0 ? "+" : ""}${m.wns_ns} ns`;
-  document.getElementById("kWns").style.color = m.wns_ns >= 0 ? "var(--ok)" : "var(--danger)";
-  document.getElementById("kArea").textContent = `${m.die_area_um2} um2`;
-  document.getElementById("kCong").textContent = `${m.congestion_pct}%`;
-  document.getElementById("kPow").textContent = `${m.total_power_mw} mW`;
-  drawSilicon();
+  applyMetricsToUi(res.metrics, isReal ? "Live OpenROAD" : "Browser Estimate");
   updateBundleConsole();
 }
 
@@ -540,15 +697,6 @@ window.addEventListener("keydown", (e) => {
 
 let jobPollTimer = null;
 
-function applyMetricsToUi(metrics) {
-  document.getElementById("kWns").textContent = `${metrics.wns_ns >= 0 ? "+" : ""}${metrics.wns_ns} ns`;
-  document.getElementById("kWns").style.color = metrics.wns_ns >= 0 ? "var(--ok)" : "var(--danger)";
-  document.getElementById("kArea").textContent = `${metrics.die_area_um2} um2`;
-  document.getElementById("kCong").textContent = `${metrics.congestion_pct}%`;
-  document.getElementById("kPow").textContent = `${metrics.total_power_mw} mW`;
-  drawSilicon();
-}
-
 document.getElementById("btnColabJob").addEventListener("click", async () => {
   const spec = getSpec();
   const base = document.getElementById("inEndpoint").value.trim().replace(/\/$/, "") || (appState.backendOnline ? location.origin : "");
@@ -582,8 +730,8 @@ document.getElementById("btnColabJob").addEventListener("click", async () => {
           clearInterval(jobPollTimer);
           jobPollTimer = null;
           if (st.result?.metrics) {
-            appState.lastResult = { ok: true, metrics: st.result.metrics };
-            applyMetricsToUi(st.result.metrics);
+            appState.lastResult = { ok: true, metrics: st.result.metrics, stages: st.result.stages };
+            applyMetricsToUi(st.result.metrics, "Live Colab OpenROAD");
           }
           appState.lastAudit = st;
           updateBundleConsole();
@@ -596,6 +744,41 @@ document.getElementById("btnColabJob").addEventListener("click", async () => {
     }, 3000);
   }
 });
+
+// Interactive Silicon Canvas Pan / Zoom / Layer Toggle / um Readout
+["chkPdn", "chkRows", "chkRoutes"].forEach(id => document.getElementById(id).addEventListener("change", drawSilicon));
+document.getElementById("btnZoomIn").addEventListener("click", () => { appState.zoom = Math.min(4, appState.zoom * 1.25); drawSilicon(); });
+document.getElementById("btnZoomOut").addEventListener("click", () => { appState.zoom = Math.max(0.5, appState.zoom / 1.25); drawSilicon(); });
+document.getElementById("btnZoomFit").addEventListener("click", () => { appState.zoom = 1; appState.panX = 0; appState.panY = 0; drawSilicon(); });
+
+const dieCanvas = document.getElementById("dieCanvas");
+let panDrag = false, panLastX = 0, panLastY = 0;
+dieCanvas.addEventListener("mousedown", (e) => { panDrag = true; panLastX = e.clientX; panLastY = e.clientY; });
+window.addEventListener("mouseup", () => { panDrag = false; });
+dieCanvas.addEventListener("mousemove", (e) => {
+  const rect = dieCanvas.getBoundingClientRect();
+  const sx = ((e.clientX - rect.left) / rect.width) * dieCanvas.width;
+  const sy = ((e.clientY - rect.top) / rect.height) * dieCanvas.height;
+  const spec = getSpec();
+  const res = appState.lastResult || browserFallbackFlow(spec);
+  const sideUm = Math.sqrt(res.metrics.die_area_um2 || 4000);
+  const wx = (sx - dieCanvas.width / 2 - appState.panX) / appState.zoom + dieCanvas.width / 2;
+  const wy = (sy - dieCanvas.height / 2 - appState.panY) / appState.zoom + dieCanvas.height / 2;
+  const umX = Math.max(0, ((wx - 42) / (dieCanvas.width - 84)) * sideUm).toFixed(1);
+  const umY = Math.max(0, ((dieCanvas.height - 42 - wy) / (dieCanvas.height - 84)) * sideUm).toFixed(1);
+  document.getElementById("coordReadout").textContent = `(${umX}, ${umY}) um`;
+  if (panDrag) {
+    appState.panX += (e.clientX - panLastX) * (dieCanvas.width / rect.width);
+    appState.panY += (e.clientY - panLastY) * (dieCanvas.height / rect.height);
+    panLastX = e.clientX; panLastY = e.clientY;
+    drawSilicon();
+  }
+});
+dieCanvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  appState.zoom = Math.max(0.5, Math.min(4, appState.zoom * (e.deltaY < 0 ? 1.15 : 0.87)));
+  drawSilicon();
+}, { passive: false });
 
 document.querySelectorAll("[data-view]").forEach(btn => btn.addEventListener("click", () => {
   document.querySelectorAll("[data-view]").forEach(b => b.classList.remove("active"));
