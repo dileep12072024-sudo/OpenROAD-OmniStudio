@@ -94,7 +94,7 @@ def ensure_orfs_and_pkg(orfs_root: Path) -> None:
     if not (orfs_root / "rootfs/OpenROAD-flow-scripts/flow/Makefile").exists():
         log("[setup] Installing isolated OpenROAD-flow-scripts toolchain (first run only)...")
         rc, _ = run_streaming(
-            ["bash", "-c", "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq skopeo umoci bubblewrap zstd"],
+            ["bash", "-c", "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq skopeo umoci bubblewrap proot zstd"],
             timeout=600,
         )
         if rc != 0:
@@ -120,6 +120,42 @@ def ensure_orfs_and_pkg(orfs_root: Path) -> None:
         )
         if rc != 0:
             raise RuntimeError(f"pip install failed with exit {rc}")
+
+
+def _bwrap_mounts_supported(rootfs: Path) -> bool:
+    try:
+        r = subprocess.run(
+            ["bwrap", "--die-with-parent", "--ro-bind", str(rootfs), "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--", "/bin/true"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+        )
+        return r.returncode == 0
+    except Exception:
+        return False
+
+
+def _build_proot_orfs_command(rootfs: Path, workdir: Path, make_target: str) -> list[str]:
+    ws = str(workdir.resolve())
+    inner_script = (
+        "set -e; "
+        "export PATH=/opt/orfs-python/bin:/orfs-python/bin:/usr/local/bin:/usr/bin:/bin; "
+        "if [ -d /opt/orfs-python ]; then export VIRTUAL_ENV=/opt/orfs-python; fi; "
+        "export QT_QPA_PLATFORM=offscreen; "
+        "source /OpenROAD-flow-scripts/env.sh; "
+        "if [ -x /opt/orfs-python/bin/python3 ]; then export PYTHON_EXE=/opt/orfs-python/bin/python3; fi; "
+        "cd /OpenROAD-flow-scripts/flow; "
+        f"make WORK_HOME=/tmp/work DESIGN_CONFIG=/tmp/work/config.mk {make_target}"
+    )
+    return [
+        "proot",
+        "-r", str(rootfs),
+        "-b", "/dev",
+        "-b", "/proc",
+        "-b", f"{ws}:/tmp/work",
+        "-w", "/OpenROAD-flow-scripts/flow",
+        "/bin/bash", "-lc", inner_script,
+    ]
 
 
 def req_json(url: str, payload: dict | None = None, token: str | None = None) -> dict:
@@ -165,7 +201,12 @@ def run_job(base: str, job_payload: dict, work_root: Path, orfs_root: Path, env_
 
     log(f"[job {job_id}] Starting {spec_obj.design_name} on {spec_obj.platform.value}...")
     rootfs = orfs_root / "rootfs"
-    use_net_ns = _bwrap_supports_unshare_net()
+    use_bwrap = _bwrap_mounts_supported(rootfs)
+    use_net_ns = use_bwrap and _bwrap_supports_unshare_net()
+    if not use_bwrap:
+        if shutil.which("proot") is None:
+            run_streaming(["bash", "-c", "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq proot"], timeout=180)
+        log("[sandbox] Using userspace proot rootfs isolation (container restricted bwrap namespaces)")
     all_stages = list(FlowStage)
 
     for idx, st in enumerate(all_stages, 1):
@@ -174,7 +215,11 @@ def run_job(base: str, job_payload: dict, work_root: Path, orfs_root: Path, env_
             continue
         _RUNNER_STATUS["msg"] = f"Running {st.value} ({idx}/6)..."
         log(f"  [{idx}/6] Running {st.value}...")
-        cmd = build_bwrap_orfs_command(rootfs, workdir, make_target=st.value, unshare_net=use_net_ns)
+        cmd = (
+            build_bwrap_orfs_command(rootfs, workdir, make_target=st.value, unshare_net=use_net_ns)
+            if use_bwrap
+            else _build_proot_orfs_command(rootfs, workdir, st.value)
+        )
         rc, tail_out = run_streaming(cmd, timeout=900)
         if rc != 0:
             err_tail = tail_out[-1200:]

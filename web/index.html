@@ -437,38 +437,65 @@
   <div id="runnerModal" class="modal-bg" role="dialog" aria-modal="true" aria-label="One-Time Cloud Setup">
     <div class="modal">
       <div class="modal-head">
-        <span>One-Time Cloud Link (Colab or Kaggle)</span>
+        <span>One-Time Cloud Compute Setup</span>
         <button id="btnCloseModal" class="btn icon-only" type="button" aria-label="Close">
           <svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>
       </div>
       <div class="modal-body">
-        <div class="step-box">
-          <strong>Launch once — live terminal &amp; chip layout stream back here automatically</strong>
-          <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <button id="btnCopyOpenColab" class="btn green" type="button" style="flex:1; padding:10px 14px;">Copy Setup &amp; Open Colab</button>
-            <button id="btnCopyOpenKaggle" class="btn primary" type="button" style="flex:1; padding:10px 14px;">Copy Setup &amp; Open Kaggle</button>
+        <div class="seg" style="align-self:stretch; justify-content:center;">
+          <button id="mTabKaggle" class="active" type="button" style="flex:1; justify-content:center;">Kaggle Auto (Zero-Tab)</button>
+          <button id="mTabColab" type="button" style="flex:1; justify-content:center;">Google Colab (1-Line Cell)</button>
+        </div>
+
+        <div id="mPaneKaggle" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="step-box">
+            <strong>Connect Kaggle once — runs automatically here forever</strong>
+            <p class="hint">
+              Create an API token at <a href="https://www.kaggle.com/settings" target="_blank" rel="noopener" style="color:var(--accent);font-weight:500;">kaggle.com/settings</a> (<em>API &rarr; Create New Token</em>), then upload <code>kaggle.json</code> or paste below. Saved only in your browser&rsquo;s <code>localStorage</code>.
+            </p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <label class="btn" style="cursor:pointer;">
+                Upload kaggle.json
+                <input id="inKaggleFile" type="file" accept=".json,application/json" style="display:none;" />
+              </label>
+              <a class="btn" href="https://www.kaggle.com/settings" target="_blank" rel="noopener">Open Kaggle Settings</a>
+              <button id="btnClearKaggle" class="btn" type="button" style="display:none; margin-left:auto;">Disconnect</button>
+            </div>
+            <div class="grid2">
+              <label class="field">Kaggle Username<input id="inKaggleUser" placeholder="your_username" autocomplete="off" /></label>
+              <label class="field">Kaggle API Key<input id="inKaggleKey" type="password" placeholder="32-char API key" autocomplete="off" /></label>
+            </div>
+            <button id="btnSaveKaggle" class="btn primary" type="button" style="padding:10px 14px;">Save Kaggle Key &amp; Run Here</button>
           </div>
-          <p class="hint">Click either button above: it copies the setup line and opens your blank notebook (Ctrl+V &rarr; Run once). Kaggle users: toggle <em>Internet ON</em> in notebook settings.</p>
+          <p class="hint">Requires a Kaggle-verified account (for outbound Internet). On Run, your private 4-CPU / 30 GB RAM Kaggle worker boots invisibly and streams logs &amp; layouts straight back here.</p>
+        </div>
+
+        <div id="mPaneColab" style="display:none; flex-direction:column; gap:12px;">
+          <div class="step-box">
+            <strong>Open blank Colab once — live terminal &amp; chip layout stream here</strong>
+            <button id="btnCopyOpenColab" class="btn green" type="button" style="padding:10px 14px;">Copy Setup &amp; Open Blank Colab</button>
+            <p class="hint">Google does not provide a public API for third-party apps to boot free Colab VMs automatically, so Colab needs a 1-line paste (Ctrl+V &rarr; Run) once per session.</p>
+          </div>
+
+          <div class="step-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <strong>Direct command (Colab or Linux)</strong>
+              <button id="btnNewKey" class="btn" type="button" style="padding:3px 10px; font-size:11.5px;">Reset Link</button>
+            </div>
+            <div class="key-row">
+              <input id="inConnectCmd" readonly value="Preparing runner command..." />
+              <button id="btnCopyCmd" class="btn" type="button" style="white-space:nowrap;">
+                <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                Copy
+              </button>
+            </div>
+          </div>
         </div>
 
         <div class="step-box">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <strong>Direct setup command</strong>
-            <button id="btnNewKey" class="btn" type="button" style="padding:3px 10px; font-size:11.5px;">Reset Link</button>
-          </div>
-          <div class="key-row">
-            <input id="inConnectCmd" readonly value="Preparing runner command..." />
-            <button id="btnCopyCmd" class="btn" type="button" style="white-space:nowrap;">
-              <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-              Copy
-            </button>
-          </div>
-        </div>
-
-        <div class="step-box">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <strong style="font-size:12.5px;">Status: <span id="modalStatus">Waiting for notebook paste...</span></strong>
+            <strong style="font-size:12.5px;">Status: <span id="modalStatus">Ready for one-time cloud setup</span></strong>
             <button id="btnCopyResume" class="btn" type="button" style="padding:4px 10px; font-size:12px; display:none;">Copy Resume Key</button>
           </div>
         </div>
@@ -511,6 +538,7 @@ let state = {
   liveJob: null,
   runner: null,
   runnerOnline: false,
+  kaggleCreds: null,
   pendingRun: false,
   userChoseTab: false,
   switchedToFinalLayout: false,
@@ -637,6 +665,64 @@ async function loadVerifiedSample() {
 let jobPollTimer = null;
 let runnerPollTimer = null;
 const RUNNER_STORAGE_KEY = "orstudio_runner_v1";
+const KAGGLE_STORAGE_KEY = "orstudio_kaggle_v1";
+
+function loadKaggleCreds() {
+  try {
+    const k = JSON.parse(localStorage.getItem(KAGGLE_STORAGE_KEY) || "null");
+    if (k && k.username && k.key) {
+      state.kaggleCreds = { username: String(k.username).trim(), key: String(k.key).trim() };
+      document.getElementById("inKaggleUser").value = state.kaggleCreds.username;
+      document.getElementById("inKaggleKey").value = state.kaggleCreds.key;
+      document.getElementById("btnClearKaggle").style.display = "inline-flex";
+      return state.kaggleCreds;
+    }
+  } catch {}
+  state.kaggleCreds = null;
+  document.getElementById("btnClearKaggle").style.display = "none";
+  return null;
+}
+
+function saveKaggleCreds(username, key) {
+  const clean = { username: username.trim(), key: key.trim() };
+  state.kaggleCreds = clean;
+  try { localStorage.setItem(KAGGLE_STORAGE_KEY, JSON.stringify(clean)); } catch {}
+  document.getElementById("btnClearKaggle").style.display = "inline-flex";
+  updateRunnerPillUi();
+}
+
+function clearKaggleCreds() {
+  state.kaggleCreds = null;
+  try { localStorage.removeItem(KAGGLE_STORAGE_KEY); } catch {}
+  document.getElementById("inKaggleUser").value = "";
+  document.getElementById("inKaggleKey").value = "";
+  document.getElementById("btnClearKaggle").style.display = "none";
+  updateRunnerPillUi();
+}
+
+function setModalTab(which) {
+  const isKaggle = which === "kaggle";
+  document.getElementById("mTabKaggle").classList.toggle("active", isKaggle);
+  document.getElementById("mTabColab").classList.toggle("active", !isKaggle);
+  document.getElementById("mPaneKaggle").style.display = isKaggle ? "flex" : "none";
+  document.getElementById("mPaneColab").style.display = isKaggle ? "none" : "flex";
+}
+
+function updateRunnerPillUi(st = null) {
+  const dot = document.getElementById("runnerDot");
+  const lbl = document.getElementById("runnerLabel");
+  if (state.runnerOnline && st) {
+    dot.classList.add("ok");
+    const hw = st.cpus ? ` · ${st.cpus}c` : "";
+    lbl.textContent = `${st.env_label || "Cloud"} Connected${hw}`;
+  } else if (state.kaggleCreds) {
+    dot.classList.add("ok");
+    lbl.textContent = `Kaggle Auto · @${state.kaggleCreds.username}`;
+  } else {
+    dot.classList.remove("ok");
+    lbl.textContent = "Connect Cloud";
+  }
+}
 
 function apiBase() {
   return state.backendOnline ? location.origin : "https://openroad-omnistudio.dileep12072024.workers.dev";
@@ -686,12 +772,8 @@ async function pollRunnerStatusOnce() {
     const st = await r.json();
     if (!st.ok) return;
     state.runnerOnline = Boolean(st.online);
-    const dot = document.getElementById("runnerDot");
-    const lbl = document.getElementById("runnerLabel");
+    updateRunnerPillUi(st);
     if (state.runnerOnline) {
-      dot.classList.add("ok");
-      const hw = st.cpus ? ` · ${st.cpus}c` : "";
-      lbl.textContent = `${st.env_label || "Cloud"} Connected${hw}`;
       const detail = st.status_msg ? ` — ${st.status_msg}` : "";
       document.getElementById("modalStatus").textContent = `Connected to ${st.env_label || "Cloud"} (${st.cpus || "?"} CPUs, ${st.ram_gb || "?"} GB RAM)${detail}`;
       document.getElementById("termHost").textContent = `runner@${(st.env_label || "cloud").toLowerCase().replace(/\s+/g, "-")} (${st.cpus || "?"}c) ~ % openroad-flow-scripts`;
@@ -714,37 +796,127 @@ async function pollRunnerStatusOnce() {
         dispatchJobToRunner();
       }
     } else {
-      dot.classList.remove("ok");
-      lbl.textContent = "Connect Cloud";
-      document.getElementById("termStatus").textContent = "Disconnected — open Cloud setup to stream live terminal";
+      document.getElementById("termStatus").textContent = state.kaggleCreds
+        ? `Ready — Kaggle Auto (@${state.kaggleCreds.username}) launches automatically on Run`
+        : "Disconnected — open Cloud setup to link Kaggle or Colab";
       if (!state.liveJob || state.liveJob.status === "completed") {
-        document.getElementById("modalStatus").textContent = "Waiting for notebook paste...";
+        document.getElementById("modalStatus").textContent = state.kaggleCreds
+          ? `Kaggle Auto saved for @${state.kaggleCreds.username} — click Run Synthesis anytime`
+          : "Waiting for one-time setup...";
       }
     }
   } catch {}
 }
 
-async function openConnectModal(forPendingRun = false) {
-  state.pendingRun = forPendingRun;
-  document.getElementById("runnerModal").classList.add("open");
-  try {
-    await ensureRunner(false);
-    await pollRunnerStatusOnce();
-  } catch {
-    document.getElementById("modalStatus").textContent = "Failed to reach broker";
-  }
+function startJobPolling(jobId) {
+  const base = apiBase();
+  const dl = document.getElementById("btnDownloadArtifacts");
+  if (jobPollTimer) clearInterval(jobPollTimer);
+  jobPollTimer = setInterval(async () => {
+    try {
+      const st = await fetch(`${base}/v1/jobs/${encodeURIComponent(jobId)}`).then(r => r.json());
+      const doneCount = (st.completed_stages || []).length;
+      const statusMsg = st.current_stage
+        ? `Live OpenROAD: ${st.current_stage} (${doneCount}/6)`
+        : `Live OpenROAD: ${st.status || "running"}`;
+      if (st.result?.metrics) {
+        state.liveJob.hasStageOutput = true;
+        applyMetrics(
+          st.result.metrics,
+          st.status === "completed" ? `Live OpenROAD (${st.design_name} @ ${st.platform})` : statusMsg,
+          st.result.stages || []
+        );
+      } else if (st.status && st.status !== "pending") {
+        document.getElementById("sourceBadge").textContent = statusMsg;
+      }
+      if (st.result?.raw_reports?.["6_finish.rpt"]) {
+        document.getElementById("reportText").textContent = st.result.raw_reports["6_finish.rpt"];
+      }
+      if (Array.isArray(st.image_names) && st.image_names.length) {
+        populateViews(st.image_names.map(fn => ({
+          label: IMG_LABELS[fn] || fn.replace(".webp", ""),
+          url: `${base}/v1/jobs/${encodeURIComponent(jobId)}/images/${encodeURIComponent(fn)}`,
+        })));
+        if (!state.userChoseTab && !state.switchedToFinalLayout) {
+          state.switchedToFinalLayout = true;
+          setResultTab("viewer");
+        }
+      }
+      if (st.status === "completed") {
+        clearInterval(jobPollTimer); jobPollTimer = null;
+        if (st.has_artifact_zip) {
+          dl.href = `${base}/v1/jobs/${encodeURIComponent(jobId)}/artifact.zip`;
+          dl.style.display = "inline-flex";
+        }
+        showToast("OpenROAD run completed");
+      }
+    } catch {}
+  }, 2500);
 }
 
 async function dispatchJobToRunner() {
-  if (!state.runner || !state.runnerOnline) {
-    return openConnectModal(true);
+  if (!state.runner) {
+    try { await ensureRunner(false); } catch { return openConnectModal(true); }
   }
-  if (jobPollTimer) { clearInterval(jobPollTimer); jobPollTimer = null; }
   const base = apiBase();
   const dl = document.getElementById("btnDownloadArtifacts");
   dl.style.display = "none";
   state.userChoseTab = false;
   state.switchedToFinalLayout = false;
+
+  if (!state.runnerOnline && state.kaggleCreds) {
+    setScreen("results");
+    setResultTab("terminal");
+    const pre = document.getElementById("terminalOutput");
+    pre.textContent = `[cloud] Queuing ${getSpec().design_name} on @${state.kaggleCreds.username} (Kaggle 4 CPU / 30 GB RAM)...\n`;
+    document.getElementById("sourceBadge").textContent = `Launching Kaggle (@${state.kaggleCreds.username})...`;
+    document.getElementById("termStatus").textContent = "Launching headless Kaggle VM...";
+    try {
+      const jobRes = await fetch(`${base}/v1/jobs`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          spec: getSpec(),
+          ttl_seconds: 86400,
+          runner_id: state.runner.runner_id,
+          runner_token: state.runner.runner_token,
+        }),
+      }).then(r => r.json());
+      if (!jobRes.ok) throw new Error(jobRes.error || "Failed to queue job");
+      state.liveJob = jobRes;
+      document.getElementById("btnCopyResume").style.display = "inline-flex";
+      startJobPolling(jobRes.job_id);
+
+      const kRes = await fetch(`${base}/v1/kaggle/launch`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: state.kaggleCreds.username,
+          key: state.kaggleCreds.key,
+          runner_id: state.runner.runner_id,
+          runner_token: state.runner.runner_token,
+        }),
+      }).then(r => r.json());
+      if (!kRes.ok) {
+        throw new Error(kRes.error || `Kaggle launch failed (${kRes.status || "error"})`);
+      }
+      pre.textContent += `[kaggle] Pushed ${kRes.slug} (version ${kRes.versionNumber || "latest"}).\n[kaggle] Waiting ~15-30s for Kaggle VM to boot & start OpenROAD stream...\n`;
+      document.getElementById("sourceBadge").textContent = "Kaggle VM booting — live logs arriving shortly...";
+      showToast("Kaggle VM launched — streaming logs here");
+    } catch (err) {
+      const msg = err?.message || "Kaggle launch failed";
+      pre.textContent += `\n[error] ${msg}\nTip: Verify Kaggle username/API key and ensure phone verification is enabled for Internet-connected Kaggle runs.\n`;
+      document.getElementById("sourceBadge").textContent = `Kaggle Error: ${msg}`;
+      document.getElementById("modalStatus").textContent = msg;
+      openConnectModal(false);
+    }
+    return;
+  }
+
+  if (!state.runnerOnline) {
+    return openConnectModal(true);
+  }
+
   setScreen("results");
   setResultTab("terminal");
   document.getElementById("sourceBadge").textContent = "Dispatching to connected notebook...";
@@ -761,63 +933,24 @@ async function dispatchJobToRunner() {
     }).then(r => r.json());
     if (!res.ok) throw new Error(res.error || "Dispatch failed");
     state.liveJob = res;
-    const copyRes = document.getElementById("btnCopyResume");
-    copyRes.style.display = "inline-flex";
-    showToast("Sent to connected notebook");
-    document.getElementById("sourceBadge").textContent = "Queued in notebook — running OpenROAD...";
-
-    jobPollTimer = setInterval(async () => {
-      try {
-        const st = await fetch(`${base}/v1/jobs/${encodeURIComponent(res.job_id)}`).then(r => r.json());
-        const doneCount = (st.completed_stages || []).length;
-        const statusMsg = st.current_stage
-          ? `Live OpenROAD: ${st.current_stage} (${doneCount}/6)`
-          : `Live OpenROAD: ${st.status || "running"}`;
-        if (st.result?.metrics) {
-          state.liveJob.hasStageOutput = true;
-          applyMetrics(
-            st.result.metrics,
-            st.status === "completed" ? `Live OpenROAD (${st.design_name} @ ${st.platform})` : statusMsg,
-            st.result.stages || []
-          );
-        } else {
-          document.getElementById("sourceBadge").textContent = statusMsg;
-        }
-        if (st.result?.raw_reports?.["6_finish.rpt"]) {
-          document.getElementById("reportText").textContent = st.result.raw_reports["6_finish.rpt"];
-        }
-        if (Array.isArray(st.image_names) && st.image_names.length) {
-          populateViews(st.image_names.map(fn => ({
-            label: IMG_LABELS[fn] || fn.replace(".webp", ""),
-            url: `${base}/v1/jobs/${encodeURIComponent(res.job_id)}/images/${encodeURIComponent(fn)}`,
-          })));
-          if (!state.userChoseTab && !state.switchedToFinalLayout) {
-            state.switchedToFinalLayout = true;
-            setResultTab("viewer");
-          }
-        }
-        if (st.status === "completed") {
-          clearInterval(jobPollTimer); jobPollTimer = null;
-          if (st.has_artifact_zip) {
-            dl.href = `${base}/v1/jobs/${encodeURIComponent(res.job_id)}/artifact.zip`;
-            dl.style.display = "inline-flex";
-          }
-          showToast("OpenROAD run completed");
-        }
-      } catch {}
-    }, 2500);
+    document.getElementById("btnCopyResume").style.display = "inline-flex";
+    showToast("Sent to connected runner");
+    document.getElementById("sourceBadge").textContent = "Queued — streaming live OpenROAD...";
+    startJobPolling(res.job_id);
   } catch (err) {
     document.getElementById("sourceBadge").textContent = `Dispatch failed: ${err.message || "network error"}`;
-    showToast("Dispatch failed — reconnect notebook");
+    showToast("Dispatch failed — reconnect cloud");
   }
 }
 
 function runOrOpenConnect() {
-  if (state.runnerOnline && state.runner) dispatchJobToRunner();
+  if ((state.runnerOnline && state.runner) || state.kaggleCreds) dispatchJobToRunner();
   else openConnectModal(true);
 }
 
 async function init() {
+  loadKaggleCreds();
+  updateRunnerPillUi();
   document.getElementById("inRtl").value = PRESETS.alu_32.rtl;
   updateLineStats();
   updateConfigPreview();
@@ -831,12 +964,56 @@ async function init() {
   runnerPollTimer = setInterval(pollRunnerStatusOnce, 2000);
 }
 
+async function openConnectModal(forPendingRun = false) {
+  state.pendingRun = forPendingRun;
+  document.getElementById("runnerModal").classList.add("open");
+  try {
+    await ensureRunner(false);
+    await pollRunnerStatusOnce();
+  } catch {
+    document.getElementById("modalStatus").textContent = "Failed to reach broker";
+  }
+}
+
 function copyCmdAndOpen(url, name) {
   const cmd = document.getElementById("inConnectCmd").value;
   navigator.clipboard?.writeText(cmd).catch(() => {});
   showToast(`Setup copied! Paste (Ctrl+V) & Run in ${name}`);
   window.open(url, "_blank", "noopener");
 }
+
+document.getElementById("mTabKaggle").addEventListener("click", () => setModalTab("kaggle"));
+document.getElementById("mTabColab").addEventListener("click", () => setModalTab("colab"));
+document.getElementById("inKaggleFile").addEventListener("change", async (e) => {
+  const f = e.target.files?.[0];
+  if (!f) return;
+  try {
+    const obj = JSON.parse(await f.text());
+    if (!obj.username || !obj.key) throw new Error("Missing username/key");
+    document.getElementById("inKaggleUser").value = obj.username;
+    document.getElementById("inKaggleKey").value = obj.key;
+    saveKaggleCreds(obj.username, obj.key);
+    showToast(`Loaded kaggle.json (@${obj.username})`);
+  } catch {
+    showToast("Invalid kaggle.json file");
+  }
+});
+document.getElementById("btnClearKaggle").addEventListener("click", () => {
+  clearKaggleCreds();
+  showToast("Disconnected Kaggle account");
+});
+document.getElementById("btnSaveKaggle").addEventListener("click", () => {
+  const u = document.getElementById("inKaggleUser").value.trim();
+  const k = document.getElementById("inKaggleKey").value.trim();
+  if (!u || !k) {
+    showToast("Enter Kaggle username and API key");
+    return;
+  }
+  saveKaggleCreds(u, k);
+  document.getElementById("runnerModal").classList.remove("open");
+  showToast(`Saved @${u} — starting synthesis on Kaggle`);
+  dispatchJobToRunner();
+});
 
 document.getElementById("inRtl").addEventListener("input", updateLineStats);
 document.getElementById("inDesign").addEventListener("input", updateConfigPreview);
@@ -851,7 +1028,6 @@ document.getElementById("btnCloseModal").addEventListener("click", () => {
 });
 document.getElementById("btnViewSample").addEventListener("click", () => { loadVerifiedSample(); setScreen("results"); setResultTab("viewer"); });
 document.getElementById("btnCopyOpenColab").addEventListener("click", () => copyCmdAndOpen("https://colab.new", "Google Colab"));
-document.getElementById("btnCopyOpenKaggle").addEventListener("click", () => copyCmdAndOpen("https://www.kaggle.com/kernels/welcome", "Kaggle"));
 document.getElementById("inConnectCmd").addEventListener("click", function () { this.select(); });
 document.getElementById("btnTheater").addEventListener("click", () => {
   document.getElementById("workspaceCard").classList.toggle("theater");
