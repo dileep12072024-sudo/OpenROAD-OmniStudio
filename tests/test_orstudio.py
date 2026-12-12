@@ -154,6 +154,36 @@ class TestOpenROADOmniStudio(unittest.TestCase):
             # Tamper detection on manifest helper
             self.assertFalse(verify_signed_manifest(manifest, "wrong-key"))
 
+    def test_bwrap_orfs_command_and_metrics_parser(self) -> None:
+        from orstudio.compiler import build_bwrap_orfs_command, parse_orfs_metrics
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            rootfs = tdir / "rootfs"
+            work = tdir / "work"
+            work.mkdir()
+            cmd = build_bwrap_orfs_command(rootfs, work, make_target="synth")
+            self.assertIn("--unshare-net", cmd)
+            self.assertIn("--ro-bind", cmd)
+            self.assertIn("WORK_HOME=/work DESIGN_CONFIG=/work/config.mk synth", cmd[-1])
+
+            logs = work / "logs" / "nangate45" / "alu" / "base"
+            logs.mkdir(parents=True)
+            (logs / "6_report.json").write_text(
+                json.dumps({
+                    "finish__timing__setup__ws": 0.42,
+                    "finish__timing__setup__tns": 0.0,
+                    "finish__design__instance__count__stdcell": 512,
+                    "finish__design__die__area": 1800.5,
+                    "finish__power__total": 0.0042,
+                }),
+                encoding="utf-8",
+            )
+            parsed = parse_orfs_metrics(work, DesignSpec(design_name="alu", platform=PlatformId.NANGATE45))
+            self.assertEqual(parsed["stdcells"], 512)
+            self.assertEqual(parsed["wns_ns"], 0.42)
+            self.assertEqual(parsed["total_power_mw"], 4.2)
+
 
 if __name__ == "__main__":
     unittest.main()
