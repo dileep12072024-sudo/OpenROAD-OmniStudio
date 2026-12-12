@@ -257,9 +257,13 @@
     </div>
 
     <div class="actions">
+      <button id="btnRunnerPill" class="btn" type="button" title="Connect your Colab or Kaggle account">
+        <span id="runnerDot" style="width:7px;height:7px;border-radius:50%;background:var(--muted);"></span>
+        <span id="runnerLabel">Connect Cloud</span>
+      </button>
       <button id="btnRunCloud" class="btn primary" type="button">
         <svg class="ico" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
-        Run in Cloud
+        Run Synthesis
       </button>
       <button id="btnTheme" class="btn icon-only" type="button" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
         <svg id="themeIcon" class="ico" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
@@ -393,41 +397,44 @@
   </main>
 
   <!-- APPLE SHEET MODAL FOR COLAB & KAGGLE -->
-  <div id="runnerModal" class="modal-bg" role="dialog" aria-modal="true" aria-label="Run OpenROAD in Cloud">
+  <div id="runnerModal" class="modal-bg" role="dialog" aria-modal="true" aria-label="Connect Cloud Notebook">
     <div class="modal">
       <div class="modal-head">
-        <span>Run OpenROAD in Cloud</span>
+        <span>Connect Google Colab or Kaggle (Once)</span>
         <button id="btnCloseModal" class="btn icon-only" type="button" aria-label="Close">
           <svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>
       </div>
       <div class="modal-body">
         <div class="step-box">
-          <strong>1. Copy Run Key</strong>
-          <div class="key-row">
-            <input id="inRunKey" readonly value="Generating..." />
-            <button id="btnCopyKey" class="btn primary" type="button" style="white-space:nowrap;">
-              <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-              Copy Key
-            </button>
-          </div>
-        </div>
-
-        <div class="step-box">
-          <strong>2. Launch Colab or Kaggle, paste Run Key, and press Play</strong>
+          <strong>1. Open a blank Google Colab or Kaggle notebook</strong>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <a class="btn green" href="https://colab.research.google.com/github/dileep12072024-sudo/OpenROAD-OmniStudio/blob/main/colab/openroad_colab_runner.ipynb" target="_blank" rel="noopener">Open in Google Colab</a>
+            <a class="btn green" href="https://colab.new" target="_blank" rel="noopener">New Google Colab</a>
             <a class="btn" href="https://www.kaggle.com/code" target="_blank" rel="noopener">Open Kaggle</a>
           </div>
-          <p class="hint">On Kaggle: <em>File &rarr; Import Notebook &rarr; GitHub</em> &rarr; <code>dileep12072024-sudo/OpenROAD-OmniStudio</code>.</p>
+          <p class="hint">Sign in with your own Google or Kaggle account cleanly — blank Google Colab opens directly without third-party warnings.</p>
         </div>
 
         <div class="step-box">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <strong style="font-size:12.5px;">Status: <span id="modalStatus">Waiting for runner...</span></strong>
-            <button id="btnCopyResume" class="btn" type="button" style="padding:5px 11px; font-size:12px;">Copy Resume Key</button>
+            <strong>2. Paste this one line in a cell and press Play</strong>
+            <button id="btnNewKey" class="btn" type="button" style="padding:4px 10px; font-size:11.5px;">Rotate Key</button>
           </div>
-          <p class="hint">Stage checkpoints persist for 24h at Cloudflare Edge. If Colab disconnects at 90 min, paste the Resume Key and press Play.</p>
+          <div class="key-row">
+            <input id="inConnectCmd" readonly value="Preparing runner command..." />
+            <button id="btnCopyCmd" class="btn primary" type="button" style="white-space:nowrap;">
+              <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              Copy
+            </button>
+          </div>
+          <p class="hint">Pair once: every <strong>Run Synthesis</strong> click automatically runs OpenROAD in your notebook. Stage checkpoints persist 24h at Cloudflare Edge across 90-min Colab resets.</p>
+        </div>
+
+        <div class="step-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <strong style="font-size:12.5px;">Status: <span id="modalStatus">Waiting for notebook connection...</span></strong>
+            <button id="btnCopyResume" class="btn" type="button" style="padding:5px 11px; font-size:12px; display:none;">Copy Resume Key</button>
+          </div>
         </div>
       </div>
     </div>
@@ -463,7 +470,16 @@ const IMG_LABELS = {
   "final_worst_path.webp": "Worst Timing Path",
 };
 
-let state = { backendOnline: false, liveJob: null, zoom: 1, panX: 0, panY: 0 };
+let state = {
+  backendOnline: false,
+  liveJob: null,
+  runner: null,
+  runnerOnline: false,
+  pendingRun: false,
+  zoom: 1,
+  panX: 0,
+  panY: 0,
+};
 
 function showToast(msg) {
   const t = document.getElementById("toast");
@@ -577,33 +593,131 @@ async function loadVerifiedSample() {
   } catch {}
 }
 
-let pollTimer = null;
+let jobPollTimer = null;
+let runnerPollTimer = null;
+const RUNNER_STORAGE_KEY = "orstudio_runner_v1";
 
-async function openCloudRunnerModal() {
+function apiBase() {
+  return state.backendOnline ? location.origin : "https://openroad-omnistudio.dileep12072024.workers.dev";
+}
+
+function updateRunnerCommand() {
+  const r = state.runner;
+  const cmd = r && r.runner_key
+    ? `!curl -fsSL ${apiBase()}/runner.py -o r.py && python3 r.py "${r.runner_key}"`
+    : "Preparing runner command...";
+  document.getElementById("inConnectCmd").value = cmd;
+}
+
+async function ensureRunner(forceNew = false) {
+  if (!forceNew) {
+    if (state.runner && state.runner.runner_id && state.runner.runner_token) {
+      updateRunnerCommand();
+      return state.runner;
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem(RUNNER_STORAGE_KEY) || "null");
+      if (saved && saved.runner_id && saved.runner_token) {
+        state.runner = saved;
+        updateRunnerCommand();
+        return saved;
+      }
+    } catch {}
+  }
+
+  const res = await fetch(`${apiBase()}/v1/runners`, { method: "POST" }).then(r => r.json());
+  if (!res.ok) throw new Error(res.error || "Failed to register runner");
+  state.runner = res;
+  state.runnerOnline = false;
+  try { localStorage.setItem(RUNNER_STORAGE_KEY, JSON.stringify(res)); } catch {}
+  updateRunnerCommand();
+  return res;
+}
+
+async function pollRunnerStatusOnce() {
+  if (!state.runner?.runner_id) return;
+  try {
+    const st = await fetch(`${apiBase()}/v1/runners/${encodeURIComponent(state.runner.runner_id)}`).then(r => r.json());
+    if (!st.ok) return;
+    state.runnerOnline = Boolean(st.online);
+    const dot = document.getElementById("runnerDot");
+    const lbl = document.getElementById("runnerLabel");
+    if (state.runnerOnline) {
+      dot.classList.add("ok");
+      const hw = st.cpus ? ` · ${st.cpus}c` : "";
+      lbl.textContent = `${st.env_label || "Cloud"} Connected${hw}`;
+      document.getElementById("modalStatus").textContent = `Connected to ${st.env_label || "Cloud"} (${st.cpus || "?"} CPUs, ${st.ram_gb || "?"} GB RAM)`;
+      if (state.pendingRun) {
+        state.pendingRun = false;
+        document.getElementById("runnerModal").classList.remove("open");
+        showToast("Notebook connected — starting synthesis");
+        dispatchJobToRunner();
+      }
+    } else {
+      dot.classList.remove("ok");
+      lbl.textContent = "Connect Cloud";
+      if (!state.liveJob || state.liveJob.status === "completed") {
+        document.getElementById("modalStatus").textContent = "Waiting for notebook connection...";
+      }
+    }
+  } catch {}
+}
+
+async function openConnectModal(forPendingRun = false) {
+  state.pendingRun = forPendingRun;
   document.getElementById("runnerModal").classList.add("open");
-  document.getElementById("inRunKey").value = "Creating job token...";
-  document.getElementById("modalStatus").textContent = "Creating job...";
-  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  try {
+    await ensureRunner(false);
+    await pollRunnerStatusOnce();
+  } catch {
+    document.getElementById("modalStatus").textContent = "Failed to reach broker";
+  }
+}
 
-  const base = state.backendOnline ? location.origin : "https://openroad-omnistudio.dileep12072024.workers.dev";
+async function dispatchJobToRunner() {
+  if (!state.runner || !state.runnerOnline) {
+    return openConnectModal(true);
+  }
+  if (jobPollTimer) { clearInterval(jobPollTimer); jobPollTimer = null; }
+  const base = apiBase();
+  const dl = document.getElementById("btnDownloadArtifacts");
+  dl.style.display = "none";
+  setScreen("results");
+  setResultTab("viewer");
+  document.getElementById("sourceBadge").textContent = "Dispatching to connected notebook...";
   try {
     const res = await fetch(`${base}/v1/jobs`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ spec: getSpec(), ttl_seconds: 86400 }),
+      body: JSON.stringify({
+        spec: getSpec(),
+        ttl_seconds: 86400,
+        runner_id: state.runner.runner_id,
+        runner_token: state.runner.runner_token,
+      }),
     }).then(r => r.json());
+    if (!res.ok) throw new Error(res.error || "Dispatch failed");
     state.liveJob = res;
-    document.getElementById("inRunKey").value = `${res.job_id}.${res.job_token}`;
-    document.getElementById("modalStatus").textContent = "Ready — paste key in Colab or Kaggle and press Play";
+    const copyRes = document.getElementById("btnCopyResume");
+    copyRes.style.display = "inline-flex";
+    showToast("Sent to connected notebook");
+    document.getElementById("sourceBadge").textContent = "Queued in notebook — running OpenROAD...";
 
-    pollTimer = setInterval(async () => {
+    jobPollTimer = setInterval(async () => {
       try {
         const st = await fetch(`${base}/v1/jobs/${encodeURIComponent(res.job_id)}`).then(r => r.json());
-        document.getElementById("modalStatus").textContent = st.current_stage
-          ? `Running stage: ${st.current_stage} (${(st.completed_stages || []).length}/6)`
-          : st.status;
+        const doneCount = (st.completed_stages || []).length;
+        const statusMsg = st.current_stage
+          ? `Live OpenROAD: ${st.current_stage} (${doneCount}/6)`
+          : `Live OpenROAD: ${st.status || "running"}`;
         if (st.result?.metrics) {
-          applyMetrics(st.result.metrics, `Live OpenROAD (${st.design_name} @ ${st.platform})`, st.result.stages || []);
+          applyMetrics(
+            st.result.metrics,
+            st.status === "completed" ? `Live OpenROAD (${st.design_name} @ ${st.platform})` : statusMsg,
+            st.result.stages || []
+          );
+        } else {
+          document.getElementById("sourceBadge").textContent = statusMsg;
         }
         if (st.result?.raw_reports?.["6_finish.rpt"]) {
           document.getElementById("reportText").textContent = st.result.raw_reports["6_finish.rpt"];
@@ -615,22 +729,24 @@ async function openCloudRunnerModal() {
           })));
         }
         if (st.status === "completed") {
-          clearInterval(pollTimer); pollTimer = null;
-          document.getElementById("modalStatus").textContent = "Completed!";
-          const dl = document.getElementById("btnDownloadArtifacts");
+          clearInterval(jobPollTimer); jobPollTimer = null;
           if (st.has_artifact_zip) {
             dl.href = `${base}/v1/jobs/${encodeURIComponent(res.job_id)}/artifact.zip`;
             dl.style.display = "inline-flex";
           }
-          document.getElementById("runnerModal").classList.remove("open");
-          setScreen("results");
           showToast("OpenROAD run completed");
         }
       } catch {}
-    }, 3000);
-  } catch {
-    document.getElementById("modalStatus").textContent = "Failed to reach broker";
+    }, 2500);
+  } catch (err) {
+    document.getElementById("sourceBadge").textContent = `Dispatch failed: ${err.message || "network error"}`;
+    showToast("Dispatch failed — reconnect notebook");
   }
+}
+
+function runOrOpenConnect() {
+  if (state.runnerOnline && state.runner) dispatchJobToRunner();
+  else openConnectModal(true);
 }
 
 async function init() {
@@ -642,20 +758,36 @@ async function init() {
     if (r.ok) state.backendOnline = true;
   } catch {}
   await loadVerifiedSample();
+  try { await ensureRunner(false); } catch {}
+  await pollRunnerStatusOnce();
+  runnerPollTimer = setInterval(pollRunnerStatusOnce, 4000);
 }
 
 document.getElementById("inRtl").addEventListener("input", updateLineStats);
 document.getElementById("inDesign").addEventListener("input", updateConfigPreview);
 document.getElementById("navCode").addEventListener("click", () => setScreen("code"));
 document.getElementById("navResults").addEventListener("click", () => setScreen("results"));
-document.getElementById("btnRunCloud").addEventListener("click", openCloudRunnerModal);
-document.getElementById("btnSideRun").addEventListener("click", openCloudRunnerModal);
-document.getElementById("btnCloseModal").addEventListener("click", () => document.getElementById("runnerModal").classList.remove("open"));
+document.getElementById("btnRunnerPill").addEventListener("click", () => openConnectModal(false));
+document.getElementById("btnRunCloud").addEventListener("click", runOrOpenConnect);
+document.getElementById("btnSideRun").addEventListener("click", runOrOpenConnect);
+document.getElementById("btnCloseModal").addEventListener("click", () => {
+  state.pendingRun = false;
+  document.getElementById("runnerModal").classList.remove("open");
+});
 document.getElementById("btnViewSample").addEventListener("click", () => { loadVerifiedSample(); setScreen("results"); setResultTab("viewer"); });
 
-document.getElementById("btnCopyKey").addEventListener("click", () => {
-  navigator.clipboard?.writeText(document.getElementById("inRunKey").value);
-  showToast("Run Key copied to clipboard");
+document.getElementById("btnCopyCmd").addEventListener("click", () => {
+  navigator.clipboard?.writeText(document.getElementById("inConnectCmd").value);
+  showToast("Connect command copied");
+});
+document.getElementById("btnNewKey").addEventListener("click", async () => {
+  try {
+    await ensureRunner(true);
+    await pollRunnerStatusOnce();
+    showToast("Rotated runner key");
+  } catch {
+    showToast("Failed to rotate key");
+  }
 });
 document.getElementById("btnCopyResume").addEventListener("click", () => {
   if (!state.liveJob) return;
@@ -708,7 +840,7 @@ document.getElementById("btnTheme").addEventListener("click", () => {
 window.addEventListener("keydown", (e) => {
   if (e.key === "F9" || ((e.ctrlKey || e.metaKey) && e.key === "Enter")) {
     e.preventDefault();
-    openCloudRunnerModal();
+    runOrOpenConnect();
   } else if (e.key === "Escape") {
     const mod = document.getElementById("runnerModal");
     if (mod.classList.contains("open")) mod.classList.remove("open");

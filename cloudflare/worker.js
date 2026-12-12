@@ -40,6 +40,79 @@ export default {
       return json({ ok: true, runtime: "cloudflare_worker", auth_required: Boolean(env.ORSTUDIO_TOKEN) });
     }
 
+    // POST /v1/runners — mint persistent Colab/Kaggle runner pair
+    if (request.method === "POST" && url.pathname === "/v1/runners") {
+      const runnerId = randomHex(6);
+      const runnerToken = randomHex(20);
+      const rec = {
+        runner_id: runnerId,
+        runner_token: runnerToken,
+        env_label: null,
+        cpus: 0,
+        ram_gb: 0,
+        last_seen: 0,
+        pending_job_id: null,
+      };
+      await env.ORSTUDIO_KV.put(`runner:${runnerId}`, JSON.stringify(rec), { expirationTtl: 86400 });
+      return json({ ok: true, runner_id: runnerId, runner_token: runnerToken, runner_key: `${runnerId}.${runnerToken}` });
+    }
+
+    // /v1/runners/:id[/poll]
+    if (parts[0] === "v1" && parts[1] === "runners" && parts[2]) {
+      const runnerId = parts[2];
+      const action = parts[3] || "";
+      const rraw = await env.ORSTUDIO_KV.get(`runner:${runnerId}`);
+      if (!rraw) return json({ ok: false, error: "runner_not_found" }, 404);
+      const runner = JSON.parse(rraw);
+
+      if (action === "poll" && request.method === "POST") {
+        const auth = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+        if (!timingSafeEqualStr(auth, runner.runner_token)) return json({ ok: false, error: "unauthorized" }, 401);
+        const body = await request.json().catch(() => ({}));
+        runner.env_label = body.env_label || runner.env_label || "Cloud Runner";
+        runner.cpus = Number(body.cpus || runner.cpus || 0);
+        runner.ram_gb = Number(body.ram_gb || runner.ram_gb || 0);
+        runner.last_seen = Date.now();
+
+        let jobOut = null;
+        if (runner.pending_job_id) {
+          const jid = runner.pending_job_id;
+          runner.pending_job_id = null;
+          const jraw = await env.ORSTUDIO_KV.get(`job:${jid}`);
+          if (jraw) {
+            const job = JSON.parse(jraw);
+            job.claim_token = null;
+            job.upload_token = randomHex(24);
+            job.status = job.completed_stages?.length ? "resumed" : "claimed";
+            await env.ORSTUDIO_KV.put(`job:${jid}`, JSON.stringify(job), { expirationTtl: 86400 });
+            jobOut = {
+              job_id: jid,
+              upload_token: job.upload_token,
+              resume_token: job.resume_token,
+              spec: job.spec,
+              completed_stages: job.completed_stages || [],
+              has_checkpoint: Boolean(job.has_checkpoint),
+            };
+          }
+        }
+        await env.ORSTUDIO_KV.put(`runner:${runnerId}`, JSON.stringify(runner), { expirationTtl: 86400 });
+        return json({ ok: true, has_job: Boolean(jobOut), job: jobOut });
+      }
+
+      if (!action && request.method === "GET") {
+        const online = runner.last_seen > 0 && (Date.now() - runner.last_seen) < 20000;
+        return json({
+          ok: true,
+          runner_id: runner.runner_id,
+          online,
+          env_label: runner.env_label,
+          cpus: runner.cpus,
+          ram_gb: runner.ram_gb,
+          last_seen: runner.last_seen,
+        });
+      }
+    }
+
     // POST /v1/jobs
     if (request.method === "POST" && url.pathname === "/v1/jobs") {
       if (env.ORSTUDIO_TOKEN) {
@@ -68,6 +141,20 @@ export default {
         has_artifact_zip: false,
       };
       await env.ORSTUDIO_KV.put(`job:${jobId}`, JSON.stringify(record), { expirationTtl: ttl + 300 });
+
+      let dispatched = false;
+      if (body.runner_id && body.runner_token) {
+        const rraw = await env.ORSTUDIO_KV.get(`runner:${body.runner_id}`);
+        if (rraw) {
+          const runner = JSON.parse(rraw);
+          if (timingSafeEqualStr(String(body.runner_token), runner.runner_token)) {
+            runner.pending_job_id = jobId;
+            await env.ORSTUDIO_KV.put(`runner:${body.runner_id}`, JSON.stringify(runner), { expirationTtl: 86400 });
+            dispatched = true;
+          }
+        }
+      }
+
       return json({
         ok: true,
         job_id: jobId,
@@ -75,6 +162,7 @@ export default {
         resume_token: resumeToken,
         ttl_seconds: ttl,
         status: "pending",
+        dispatched,
       });
     }
 
