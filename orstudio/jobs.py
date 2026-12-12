@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import secrets
 import time
 from dataclasses import dataclass, field
@@ -22,6 +23,7 @@ class ColabJob:
     status: str = "pending"  # pending -> claimed -> completed | expired | revoked
     result: dict[str, Any] | None = None
     manifest: dict[str, Any] | None = None
+    artifact_zip: bytes | None = None
     created_at: float = field(default_factory=time.time)
 
 
@@ -92,10 +94,19 @@ class JobManager:
         # Revoke upload token immediately upon report receipt (single-use complete)
         job.report_token = None
         job.status = "completed"
-        metrics = payload.get("metrics") if isinstance(payload.get("metrics"), dict) else {}
-        runner_kind = str(payload.get("runner_kind") or "user_colab_openroad")
-        container_digest = str(payload.get("container_digest") or "pinned-colab-runner")
-        job.result = payload
+        clean_payload = dict(payload)
+        raw_b64 = clean_payload.pop("artifact_bundle_b64", None)
+        if isinstance(raw_b64, str) and raw_b64:
+            try:
+                raw_zip = base64.b64decode(raw_b64.encode("ascii"), validate=True)
+                if len(raw_zip) <= 24 * 1024 * 1024:
+                    job.artifact_zip = raw_zip
+            except Exception:
+                pass
+        metrics = clean_payload.get("metrics") if isinstance(clean_payload.get("metrics"), dict) else {}
+        runner_kind = str(clean_payload.get("runner_kind") or "user_colab_openroad")
+        container_digest = str(clean_payload.get("container_digest") or "pinned-colab-runner")
+        job.result = clean_payload
         job.manifest = create_signed_manifest(
             run_id=job.job_id,
             spec=job.spec.model_dump(),
@@ -104,7 +115,13 @@ class JobManager:
             runner_kind=runner_kind,
             container_digest=container_digest,
         )
-        return 200, {"ok": True, "job_id": job.job_id, "status": job.status, "manifest": job.manifest}
+        return 200, {
+            "ok": True,
+            "job_id": job.job_id,
+            "status": job.status,
+            "has_artifact_zip": job.artifact_zip is not None,
+            "manifest": job.manifest,
+        }
 
     def get_public_status(self, job_id: str) -> tuple[int, dict[str, Any]]:
         job = self._jobs.get(job_id)
@@ -120,6 +137,13 @@ class JobManager:
             "status": job.status,
             "design_name": job.spec.design_name,
             "platform": job.spec.platform.value,
+            "has_artifact_zip": job.artifact_zip is not None,
             "result": job.result,
             "manifest": job.manifest,
         }
+
+    def get_artifact_zip(self, job_id: str) -> tuple[bytes | None, str]:
+        job = self._jobs.get(job_id)
+        if not job or not job.artifact_zip:
+            return None, ""
+        return job.artifact_zip, f"{job.spec.design_name}_{job.job_id}_artifacts.zip"

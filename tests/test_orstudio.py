@@ -133,15 +133,27 @@ class TestOpenROADOmniStudio(unittest.TestCase):
             self.assertEqual(replay.status_code, 401)
 
             # Submit report -> returns signed manifest and revokes upload token
+            from orstudio.compiler import package_artifact_zip
+            work_sample = Path(tempfile.gettempdir()) / "orstudio_zip_test"
+            work_sample.mkdir(exist_ok=True)
+            (work_sample / "6_final.gds").write_bytes(b"GDS_PLACEHOLDER")
+            z_b64 = package_artifact_zip(work_sample, DesignSpec(design_name="alu_32"))
             rep = client.post(
                 f"/v1/jobs/{jid}/report",
                 headers={"Authorization": f"Bearer {utok}"},
-                json={"runner_kind": "user_colab", "metrics": {"wns_ns": 1.25}},
+                json={"runner_kind": "user_colab", "metrics": {"wns_ns": 1.25}, "artifact_bundle_b64": z_b64},
             )
             self.assertEqual(rep.status_code, 200)
+            self.assertTrue(rep.json()["has_artifact_zip"])
             manifest = rep.json()["manifest"]
             self.assertIn("hmac_sha256", manifest)
             self.assertEqual(manifest["manifest"]["design_name"], "alu_32")
+
+            # Download real artifact zip endpoint
+            dl = client.get(f"/v1/jobs/{jid}/artifact.zip")
+            self.assertEqual(dl.status_code, 200)
+            self.assertEqual(dl.headers["content-type"], "application/zip")
+            self.assertIn(b"6_final.gds", dl.content)
 
             # Replay upload token -> rejected (revoked)
             rep2 = client.post(

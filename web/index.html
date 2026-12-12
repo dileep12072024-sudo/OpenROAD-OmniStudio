@@ -210,7 +210,8 @@
         <div class="tabs">
           <button class="btn tab active" data-tab="config" type="button">config.mk + SDC</button>
           <button class="btn tab" data-tab="sandbox" type="button">Hardened Sandbox</button>
-          <button class="btn tab" data-tab="audit" type="button">Security Audit</button>
+          <button class="btn tab" data-tab="audit" type="button">Security Audit / Colab Job</button>
+          <a class="btn run" id="btnDownloadArtifacts" style="display:none; text-decoration:none;" download>Download Silicon (.zip)</a>
         </div>
         <pre id="rightConsole" class="out">Click "Run RTL-to-GDS" or "Export ORFS Bundle"...</pre>
 
@@ -457,13 +458,28 @@ document.getElementById("btnDiagnose").addEventListener("click", async () => {
   updateBundleConsole();
 });
 
+let jobPollTimer = null;
+
+function applyMetricsToUi(metrics) {
+  document.getElementById("kWns").textContent = `${metrics.wns_ns >= 0 ? "+" : ""}${metrics.wns_ns} ns`;
+  document.getElementById("kWns").style.color = metrics.wns_ns >= 0 ? "var(--ok)" : "var(--danger)";
+  document.getElementById("kArea").textContent = `${metrics.die_area_um2} um2`;
+  document.getElementById("kCong").textContent = `${metrics.congestion_pct}%`;
+  document.getElementById("kPow").textContent = `${metrics.total_power_mw} mW`;
+  drawSilicon();
+}
+
 document.getElementById("btnColabJob").addEventListener("click", async () => {
   const spec = getSpec();
   const base = document.getElementById("inEndpoint").value.trim().replace(/\/$/, "") || (appState.backendOnline ? location.origin : "");
   appState.rightTab = "audit";
+  const dlBtn = document.getElementById("btnDownloadArtifacts");
+  dlBtn.style.display = "none";
+  if (jobPollTimer) { clearInterval(jobPollTimer); jobPollTimer = null; }
+
   if (!base) {
     appState.lastAudit = {
-      note: "Running standalone in Edge mode. Start `orstudio serve --port 8780` or expose via Cloudflare Tunnel to issue live one-use Colab job tokens.",
+      note: "Running standalone in Edge mode. Set Backend URL (e.g. Cloudflare Tunnel) or deploy cloudflare/worker.js to issue live one-use Colab job tokens.",
       notebook_path: "colab/openroad_colab_runner.ipynb"
     };
     updateBundleConsole();
@@ -473,8 +489,30 @@ document.getElementById("btnColabJob").addEventListener("click", async () => {
   const tok = document.getElementById("inToken").value.trim();
   if (tok) headers["Authorization"] = `Bearer ${tok}`;
   const res = await fetch(`${base}/v1/jobs`, { method: "POST", headers, body: JSON.stringify({ spec, ttl_seconds: 900 }) }).then(r => r.json());
-  appState.lastAudit = { colab_runner_notebook: "colab/openroad_colab_runner.ipynb", ...res };
+  appState.lastAudit = { api_base: base, colab_notebook: "colab/openroad_colab_runner.ipynb", ...res };
   updateBundleConsole();
+
+  if (res.job_id) {
+    jobPollTimer = setInterval(async () => {
+      try {
+        const st = await fetch(`${base}/v1/jobs/${encodeURIComponent(res.job_id)}`).then(r => r.json());
+        if (st.status === "completed") {
+          clearInterval(jobPollTimer);
+          jobPollTimer = null;
+          if (st.result?.metrics) {
+            appState.lastResult = { ok: true, metrics: st.result.metrics };
+            applyMetricsToUi(st.result.metrics);
+          }
+          appState.lastAudit = st;
+          updateBundleConsole();
+          if (st.has_artifact_zip) {
+            dlBtn.href = `${base}/v1/jobs/${encodeURIComponent(res.job_id)}/artifact.zip`;
+            dlBtn.style.display = "inline-block";
+          }
+        }
+      } catch {}
+    }, 3000);
+  }
 });
 
 document.querySelectorAll("[data-view]").forEach(btn => btn.addEventListener("click", () => {

@@ -12,7 +12,7 @@ from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse
+from starlette.responses import HTMLResponse, JSONResponse, Response
 from starlette.routing import Mount, Route, WebSocketRoute
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
@@ -124,6 +124,16 @@ def create_app(mount_mcp: bool = True, auth_token: str | None = None) -> Starlet
         code, payload = jobs.get_public_status(request.path_params["job_id"])
         return JSONResponse(payload, status_code=code)
 
+    async def get_colab_artifact(request: Request) -> Response:
+        raw, fname = jobs.get_artifact_zip(request.path_params["job_id"])
+        if not raw:
+            return JSONResponse({"ok": False, "error": "artifact_not_found"}, status_code=404)
+        return Response(
+            content=raw,
+            media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+        )
+
     routes: list[Route | WebSocketRoute | Mount] = [
         Route("/", studio_ui, methods=["GET"]),
         Route("/studio", studio_ui, methods=["GET"]),
@@ -135,6 +145,7 @@ def create_app(mount_mcp: bool = True, auth_token: str | None = None) -> Starlet
         Route("/v1/jobs/{job_id}/claim", claim_colab_job, methods=["POST"]),
         Route("/v1/jobs/{job_id}/report", report_colab_job, methods=["POST"]),
         Route("/v1/jobs/{job_id}", get_colab_job, methods=["GET"]),
+        Route("/v1/jobs/{job_id}/artifact.zip", get_colab_artifact, methods=["GET"]),
         WebSocketRoute("/v1/ws", ws_endpoint),
     ]
     if mcp_http_app is not None:

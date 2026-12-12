@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
+import io
 import json
 import math
 import os
 import re
 import shutil
 import subprocess
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -266,6 +269,7 @@ def run_flow(
             "metrics": metrics,
             "stages": stage_trace,
             "generated_files": list(bundle.keys()),
+            "artifact_bundle_b64": package_artifact_zip(workdir, spec),
         }
 
     metrics = _estimate_rtl_metrics(spec)
@@ -289,4 +293,26 @@ def run_flow(
         "metrics": metrics,
         "stages": stage_trace,
         "generated_files": list(bundle.keys()),
+        "artifact_bundle_b64": package_artifact_zip(workdir, spec) if workdir is not None else None,
     }
+
+
+def package_artifact_zip(workdir: Path, spec: DesignSpec, max_bytes: int = 16 * 1024 * 1024) -> str | None:
+    """Package generated config, GDS/DEF/ODB/SDC, and JSON reports into a base64 zip cleanly."""
+    if not workdir.exists():
+        return None
+    buf = io.BytesIO()
+    total = 0
+    include_names = {"6_final.gds", "6_final.def", "6_final.odb", "6_final.sdc", "6_final.v", "6_final.spef", "config.mk", "constraints.sdc", "fastroute_omni.tcl", "orstudio.json"}
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for f in sorted(workdir.rglob("*")):
+            if not f.is_file():
+                continue
+            rel = f.relative_to(workdir)
+            if f.name in include_names or (f.suffix in {".json", ".rpt", ".log"} and len(rel.parts) <= 6) or rel.parts[0] == "rtl":
+                fsize = f.stat().st_size
+                if total + fsize > max_bytes:
+                    continue
+                zf.write(f, arcname=str(rel))
+                total += fsize
+    return base64.b64encode(buf.getvalue()).decode("ascii")
