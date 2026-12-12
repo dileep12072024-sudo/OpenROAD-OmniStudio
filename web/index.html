@@ -3,304 +3,330 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>OpenROAD-OmniStudio — Zero-Install RTL-to-GDS & Security Workbench</title>
+<title>OpenROAD-OmniStudio</title>
 <style>
   :root {
-    --bg: #f4f6f9;
+    --bg: #f6f8fa;
     --surface: #ffffff;
-    --surface-2: #eaeff5;
-    --border: #cfd8e3;
-    --text: #162231;
-    --muted: #526377;
+    --surface-2: #f0f3f7;
+    --border: #d8dee6;
+    --text: #141e2b;
+    --muted: #5a6a7e;
     --accent: #0f5da8;
-    --accent-soft: #e3effb;
+    --accent-hover: #0c4d8c;
     --ok: #137a4b;
-    --warn: #b45309;
     --danger: #b91c1c;
     --code-bg: #0f1723;
     --code-text: #dce8f5;
-    --shadow: 0 4px 14px rgba(16, 25, 38, 0.08);
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
   }
   body.dark {
-    --bg: #0c121a;
-    --surface: #141d29;
-    --surface-2: #1c2838;
-    --border: #2c3c52;
-    --text: #e8eef7;
-    --muted: #98a8bc;
-    --accent: #4aa3ff;
-    --accent-soft: #182b44;
+    --bg: #0b1017;
+    --surface: #121923;
+    --surface-2: #192230;
+    --border: #263345;
+    --text: #e6edf6;
+    --muted: #8fa0b5;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
     --ok: #34d399;
-    --warn: #fbbf24;
     --danger: #f87171;
-    --code-bg: #090e16;
+    --code-bg: #090d14;
     --code-text: #d7e4f2;
-    --shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+  html, body { height: 100%; margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+
+  /* Minimal 54px Top Navigation */
   .topbar {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border); box-shadow: var(--shadow);
+    height: 54px; padding: 0 22px; background: var(--surface); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
   }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .badge {
-    width: 36px; height: 36px; border-radius: 7px; background: linear-gradient(135deg, #0f5da8, #137a4b);
-    color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px;
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+  .logo {
+    width: 28px; height: 28px; border-radius: 6px; background: var(--accent); color: #fff;
+    display: grid; place-items: center; font-size: 12px; font-weight: 800;
   }
-  .brand h1 { margin: 0; font-size: 16px; }
-  .brand small { display: block; color: var(--muted); font-size: 12px; }
-  .pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); font-weight: 600; }
-  .pill.ok { color: var(--ok); }
+  .seg {
+    display: inline-flex; padding: 3px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); gap: 2px;
+  }
+  .seg button {
+    border: none; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600;
+    padding: 5px 16px; border-radius: 6px; cursor: pointer;
+  }
+  .seg button.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .actions { display: flex; align-items: center; gap: 8px; }
   .btn, a.btn {
-    display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;
     border: 1px solid var(--border); background: var(--surface); color: var(--text);
-    padding: 7px 12px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer;
   }
-  .btn:hover, a.btn:hover { border-color: var(--accent); background: var(--accent-soft); }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .btn.run { background: #137a4b; border-color: #137a4b; color: #fff; }
-  .grid { display: grid; grid-template-columns: 1fr; gap: 14px; padding: 14px; max-width: 1580px; margin: 0 auto; }
-  .screen-grid-editor { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; }
-  .screen-grid-output { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; }
-  body.mode-editor #outputScreen { display: none; }
-  body.mode-output #editorScreen { display: none; }
-  body.mode-split #editorScreen, body.mode-split #outputScreen { display: grid; }
-  @media (max-width: 1080px) { .screen-grid-editor, .screen-grid-output { grid-template-columns: 1fr; } }
-  .card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
-    box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden;
+  .btn:hover, a.btn:hover { background: var(--surface-2); }
+  .btn.primary, a.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover, a.btn.primary:hover { background: var(--accent-hover); }
+  .btn.green, a.btn.green { background: #137a4b; border-color: #137a4b; color: #fff; }
+
+  /* Workspace Containers */
+  .wrap { max-width: 1460px; margin: 0 auto; padding: 18px 22px; height: calc(100vh - 54px); display: flex; flex-direction: column; gap: 14px; }
+  body.screen-code #resultsScreen { display: none; }
+  body.screen-results #codeScreen { display: none; }
+
+  /* Screen 1: Clean Code + Settings */
+  .code-layout { display: grid; grid-template-columns: 1fr 340px; gap: 16px; flex: 1; min-height: 0; }
+  @media (max-width: 960px) { .code-layout { grid-template-columns: 1fr; height: auto; } .wrap { height: auto; } }
+  .panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden; min-height: 0;
   }
-  .card-head {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-    padding: 10px 14px; background: var(--surface-2); border-bottom: 1px solid var(--border);
-    font-size: 13px; font-weight: 700;
+  .panel-head {
+    padding: 10px 16px; background: var(--surface-2); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 600;
   }
-  .card-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  label.f { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
-  select, input, textarea {
-    width: 100%; padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px;
-    background: var(--surface); color: var(--text); font-size: 12.5px; font-family: inherit;
+  .panel-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+  textarea.editor {
+    flex: 1; width: 100%; min-height: 360px; border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px; background: var(--code-bg); color: var(--code-text);
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13.5px; line-height: 1.6; resize: none; outline: none; tab-size: 2;
   }
-  textarea.rtl {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.55;
-    min-height: 410px; background: var(--code-bg); color: var(--code-text); resize: vertical; tab-size: 2;
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  label.field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  input, select {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px;
+    background: var(--surface); color: var(--text); font-size: 13px; font-family: inherit;
   }
-  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-  .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .screen-switch {
-    display: inline-flex; padding: 3px; border-radius: 8px; background: var(--surface-2);
-    border: 1px solid var(--border); gap: 4px;
+  .hint { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  /* Screen 2: Spacious OpenROAD Results */
+  .metrics-strip {
+    display: grid; grid-template-columns: repeat(5, 1fr) auto; gap: 10px; align-items: stretch;
   }
-  .screen-switch .btn { border: none; background: transparent; padding: 6px 12px; }
-  .screen-switch .btn.active { background: var(--accent); color: #fff; }
-  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  @media (max-width: 700px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
-  .kpi { background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; }
-  .kpi small { display: block; font-size: 10.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
-  .kpi strong { font-size: 14.5px; font-family: ui-monospace, monospace; }
-  .viewport-box {
-    position: relative; width: 100%; height: 470px; border-radius: 6px; border: 1px solid var(--border);
-    background: #000000; overflow: hidden; cursor: grab; display: flex; align-items: center; justify-content: center;
+  @media (max-width: 1000px) { .metrics-strip { grid-template-columns: repeat(2, 1fr); } }
+  .metric-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; box-shadow: var(--shadow);
   }
-  .viewport-box:active { cursor: grabbing; }
-  .viewport-box img {
-    max-width: 100%; max-height: 100%; transform-origin: center center; pointer-events: none; user-select: none;
+  .metric-card small { display: block; font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 2px; }
+  .metric-card strong { font-size: 15px; font-family: ui-monospace, monospace; }
+
+  .subbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   }
-  .canvas-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
-  .stage-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; font-family: ui-monospace, monospace; }
-  .stage-tbl th, .stage-tbl td { border-bottom: 1px solid var(--border); padding: 6px 7px; text-align: left; }
-  .stage-tbl th { color: var(--muted); font-family: inherit; font-weight: 700; font-size: 11px; background: var(--surface-2); }
-  pre.out {
-    margin: 0; background: var(--code-bg); color: var(--code-text); padding: 10px 12px; border-radius: 6px;
-    font-family: ui-monospace, monospace; font-size: 11.5px; min-height: 290px; max-height: 360px; overflow: auto; white-space: pre-wrap;
+  .tab-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab-row button {
+    border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+    padding: 6px 13px; border-radius: 7px; font-size: 12.5px; font-weight: 600; cursor: pointer;
   }
-  .colab-box {
-    border: 1px solid var(--border); background: var(--surface-2); border-radius: 6px; padding: 10px 12px;
-    display: flex; flex-direction: column; gap: 8px; font-size: 12px;
+  .tab-row button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .status-badge {
+    font-size: 12px; font-weight: 600; color: var(--ok); background: var(--surface);
+    border: 1px solid var(--border); padding: 5px 11px; border-radius: 999px;
   }
-  .finding { border-left: 3px solid var(--warn); background: var(--surface-2); padding: 7px 9px; border-radius: 4px; font-size: 11.5px; }
-  .finding.HIGH { border-left-color: var(--danger); }
-  .muted { font-size: 11.5px; color: var(--muted); margin: 0; }
+
+  .result-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .viewport-wrap {
+    flex: 1; min-height: 360px; background: #000; position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center; cursor: grab;
+  }
+  .viewport-wrap:active { cursor: grabbing; }
+  .viewport-wrap img { max-width: 100%; max-height: 100%; transform-origin: center center; pointer-events: none; user-select: none; }
+  pre.codeview {
+    flex: 1; margin: 0; padding: 16px; background: var(--code-bg); color: var(--code-text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.55;
+    overflow: auto; white-space: pre-wrap;
+  }
+  table.clean { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.clean th, table.clean td { padding: 10px 14px; border-bottom: 1px solid var(--border); text-align: left; }
+  table.clean th { background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 600; }
+
+  /* Guided Cloud Runner Modal (Colab / Kaggle) */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(10, 15, 24, 0.62); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 560px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.35); overflow: hidden;
+  }
+  .modal-head {
+    padding: 14px 18px; background: var(--surface-2); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 15px;
+  }
+  .modal-body { padding: 18px; display: flex; flex-direction: column; gap: 14px; font-size: 13px; }
+  .step-box {
+    border: 1px solid var(--border); background: var(--surface-2); border-radius: 8px; padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .key-row { display: flex; gap: 8px; align-items: center; }
+  .key-row input { font-family: ui-monospace, monospace; font-size: 12.5px; background: var(--surface); }
 </style>
 </head>
-<body class="mode-editor">
+<body class="screen-code">
   <header class="topbar">
     <div class="brand">
-      <div class="badge">OR</div>
-      <div>
-        <h1>OpenROAD-OmniStudio</h1>
-        <small>Orchestration UI &bull; Hardened Sandbox &bull; Colab Reset-Proof Runner &bull; Raw OpenROAD Outputs</small>
-      </div>
+      <div class="logo">OR</div>
+      <span>OpenROAD OmniStudio</span>
     </div>
-    <div class="screen-switch" role="tablist" aria-label="Workspace View">
-      <button class="btn active" id="btnScreenEditor" type="button">1. Code Editor</button>
-      <button class="btn" id="btnScreenOutput" type="button">2. Output Screen</button>
-      <button class="btn" id="btnScreenSplit" type="button">Split</button>
+
+    <div class="seg" role="tablist">
+      <button id="navCode" class="active" type="button">Code</button>
+      <button id="navResults" type="button">Layout &amp; Reports</button>
     </div>
-    <div class="pills">
-      <button class="btn run" id="btnTopRun" type="button">&#9654; Validate &amp; Prepare (F9)</button>
-      <span id="modePill" class="pill ok">Engine: checking...</span>
-      <button class="btn" id="btnTheme" type="button">Dark Mode</button>
+
+    <div class="actions">
+      <button id="btnRunCloud" class="btn primary" type="button">Run in Colab / Kaggle</button>
+      <button id="btnTheme" class="btn" type="button">Dark</button>
     </div>
   </header>
 
-  <main class="grid">
-    <!-- SCREEN 1: CODE EDITOR (Turbo C Style Input Workspace) -->
-    <section id="editorScreen" class="screen-grid-editor">
-      <div class="card">
-        <div class="card-head">
-          <span>1A. Verilog RTL Code Editor</span>
+  <main class="wrap">
+    <!-- SCREEN 1: CLEAN VERILOG EDITOR + SETTINGS -->
+    <section id="codeScreen" class="code-layout">
+      <div class="panel">
+        <div class="panel-head">
+          <span id="fileTitle">alu_32.v</span>
           <div style="display:flex; gap:8px; align-items:center;">
-            <select id="presetSel" style="width:auto; padding:4px 8px; font-size:12px;">
-              <option value="alu_32">alu_32 (RISC-V ALU)</option>
-              <option value="systolic_4x4">systolic_4x4 (MAC Unit)</option>
-              <option value="spi_ctrl">spi_ctrl (SPI Master)</option>
+            <select id="presetSel" style="width:auto; padding:5px 9px; font-size:12.5px;">
+              <option value="alu_32">Example: alu_32 (RISC-V ALU)</option>
+              <option value="systolic_4x4">Example: systolic_4x4 (MAC)</option>
+              <option value="spi_ctrl">Example: spi_ctrl (SPI Master)</option>
             </select>
-            <button class="btn run" id="btnRunFlow" type="button">&#9654; Prepare Output (F9)</button>
           </div>
         </div>
-        <div class="card-body">
-          <textarea id="inRtl" class="rtl" spellcheck="false" aria-label="Verilog RTL Source"></textarea>
-          <p class="muted">Edit Verilog RTL and press <strong>F9</strong> (or <strong>Ctrl+Enter</strong>) to switch to the Output Screen; press <strong>Esc</strong> to return here.</p>
+        <div class="panel-body">
+          <textarea id="inRtl" class="editor" spellcheck="false" aria-label="Verilog Source"></textarea>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-head">
-          <span>1B. Typed DesignSpec &amp; Seamless Colab Launch</span>
-        </div>
-        <div class="card-body">
-          <div class="row2">
-            <label class="f">Design Name<input id="inDesign" value="alu_32" /></label>
-            <label class="f">PDK / Platform
-              <select id="inPlatform">
-                <option value="nangate45">nangate45 (45nm)</option>
-                <option value="sky130hd">sky130hd (130nm HD)</option>
-                <option value="sky130hs">sky130hs (130nm HS)</option>
-                <option value="asap7">asap7 (7nm FinFET)</option>
-                <option value="ihp-sg13g2">ihp-sg13g2 (BiCMOS)</option>
-                <option value="gf180">gf180 (180nm)</option>
-              </select>
-            </label>
+      <div class="panel">
+        <div class="panel-head"><span>Design Target</span></div>
+        <div class="panel-body">
+          <label class="field">Top Module Name<input id="inDesign" value="alu_32" /></label>
+          <label class="field">PDK / Technology
+            <select id="inPlatform">
+              <option value="nangate45">nangate45 (45nm)</option>
+              <option value="sky130hd">sky130hd (130nm HD)</option>
+              <option value="sky130hs">sky130hs (130nm HS)</option>
+              <option value="asap7">asap7 (7nm FinFET)</option>
+              <option value="ihp-sg13g2">ihp-sg13g2 (BiCMOS)</option>
+              <option value="gf180">gf180 (180nm)</option>
+            </select>
+          </label>
+          <div class="grid2">
+            <label class="field">Clock Period (ns)<input id="inClk" type="number" step="0.5" value="4.5" /></label>
+            <label class="field">Utilization (%)<input id="inUtil" type="number" min="10" max="90" value="45" /></label>
           </div>
-          <div class="row2">
-            <label class="f">Clock Period (ns)<input id="inClk" type="number" step="0.5" value="4.5" /></label>
-            <label class="f">Core Utilization (%)<input id="inUtil" type="number" min="10" max="90" value="45" /></label>
-          </div>
-          <div class="row2">
-            <label class="f">Place Density<input id="inDensity" type="number" step="0.05" min="0.1" max="0.95" value="0.60" /></label>
-            <label class="f">Routing Layer Adj.<input id="inRouteAdj" type="number" step="0.05" min="0" max="0.85" value="0.20" /></label>
+          <div class="grid2">
+            <label class="field">Place Density<input id="inDensity" type="number" step="0.05" min="0.1" max="0.95" value="0.60" /></label>
+            <label class="field">Routing Adj.<input id="inRouteAdj" type="number" step="0.05" min="0" max="0.85" value="0.20" /></label>
           </div>
 
-          <div class="colab-box">
-            <strong>Run Unmodified OpenROAD on Your Google Colab (Zero Local Install)</strong>
-            <span class="muted">1. Click <em>Create Colab Job</em> to mint a one-use token (24h edge KV + stage checkpoints survive 90-min Colab resets).<br/>2. Click the direct Colab link below and paste your Job ID + Token.</span>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button class="btn primary" id="btnColabJob" type="button">1. Create Colab Job</button>
-              <a class="btn run" id="btnOpenColab" href="https://colab.research.google.com/github/dileep12072024-sudo/OpenROAD-OmniStudio/blob/main/colab/openroad_colab_runner.ipynb" target="_blank" rel="noopener">2. Open Google Colab Runner &#8599;</a>
-            </div>
-          </div>
+          <button id="btnSideRun" class="btn primary" type="button" style="margin-top:4px; padding:10px 14px;">Run Synthesis &amp; Layout (F9)</button>
+          <button id="btnViewSample" class="btn" type="button">View Verified OpenROAD Sample</button>
 
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn" id="btnGenBundle" type="button">View Generated config.mk + SDC</button>
-            <button class="btn" id="btnViewSample" type="button">Inspect Real OpenROAD Output</button>
-          </div>
-
-          <details>
-            <summary style="font-size:12px; font-weight:700; cursor:pointer;">Optional: Custom Backend URL / Bearer Token / Resume</summary>
-            <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
-              <label class="f">Backend URL (blank = current host)<input id="inEndpoint" placeholder="https://openroad-omnistudio.dileep12072024.workers.dev" /></label>
-              <label class="f">Session Bearer Token<input id="inToken" type="password" placeholder="Optional ORSTUDIO_TOKEN" /></label>
-            </div>
-          </details>
+          <p class="hint" style="margin-top:auto;">
+            Executes unmodified <strong>OpenROAD-flow-scripts</strong> in your Colab or Kaggle runtime and streams native GUI images, OpenSTA reports, and downloadable <code>.gds</code> back here.
+          </p>
         </div>
       </div>
     </section>
 
-    <!-- SCREEN 2: OUTPUT SCREEN (Raw Unmodified OpenROAD Renders & Verbatim Reports) -->
-    <section id="outputScreen" class="screen-grid-output">
-      <div class="card">
-        <div class="card-head">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <button class="btn" id="btnBackEditor" type="button">&larr; Back to Editor (Esc)</button>
-            <span>2A. Raw OpenROAD GUI Output</span>
-          </div>
-          <span id="sourceBadge" class="pill ok">Verified OpenROAD Output (alu_32 @ nangate45)</span>
+    <!-- SCREEN 2: SPACIOUS OPENROAD OUTPUT VIEWER -->
+    <section id="resultsScreen" class="result-stage" style="gap:12px;">
+      <div class="metrics-strip">
+        <div class="metric-card"><small>Setup WNS / TNS</small><strong id="kWns">--</strong></div>
+        <div class="metric-card"><small>Hold WNS</small><strong id="kHold">--</strong></div>
+        <div class="metric-card"><small>Fmax / StdCells</small><strong id="kCells">--</strong></div>
+        <div class="metric-card"><small>Die / Cell Area</small><strong id="kArea">--</strong></div>
+        <div class="metric-card"><small>DRC / Power</small><strong id="kPow">--</strong></div>
+        <a id="btnDownloadArtifacts" class="btn green" style="display:none; align-self:center;" download>Download GDSII (.zip)</a>
+      </div>
+
+      <div class="subbar">
+        <div class="tab-row">
+          <button class="active" data-rtab="viewer" type="button">Layout Viewer</button>
+          <button data-rtab="stages" type="button">Stages</button>
+          <button data-rtab="report" type="button">Timing Report</button>
+          <button data-rtab="config" type="button">ORFS Configs</button>
         </div>
-        <div class="card-body">
-          <div class="kpi-row">
-            <div class="kpi"><small>Setup WNS / TNS</small><strong id="kWns">--</strong></div>
-            <div class="kpi"><small>Hold WNS</small><strong id="kHold">--</strong></div>
-            <div class="kpi"><small>Die / Cell Area</small><strong id="kArea">--</strong></div>
-            <div class="kpi"><small>StdCells / Fmax</small><strong id="kCells">--</strong></div>
-            <div class="kpi"><small>Congestion Overflow</small><strong id="kCong">--</strong></div>
-            <div class="kpi"><small>DRC Violations</small><strong id="kDrc">--</strong></div>
-            <div class="kpi"><small>Total Power</small><strong id="kPow">--</strong></div>
-            <div class="kpi"><small>ORFS Metric Keys</small><strong id="kKeys">--</strong></div>
-          </div>
+        <span id="sourceBadge" class="status-badge">Verified OpenROAD Sample (alu_32 @ nangate45)</span>
+      </div>
 
-          <div class="tabs" id="imageTabs"></div>
-
-          <div class="canvas-bar">
-            <span id="imgCaption">Rendered directly by OpenROAD <code>save_images.tcl</code> (no synthetic shapes added).</span>
-            <div style="display:flex; gap:6px; align-items:center;">
-              <button class="btn" id="btnZoomIn" type="button" style="padding:3px 8px;">+</button>
-              <button class="btn" id="btnZoomOut" type="button" style="padding:3px 8px;">-</button>
-              <button class="btn" id="btnZoomFit" type="button" style="padding:3px 8px;">Fit</button>
-              <a class="btn" id="btnOpenImgRaw" href="./sample_alu32/final_all.webp" target="_blank" rel="noopener" style="padding:3px 8px;">Full Image &#8599;</a>
-            </div>
+      <!-- TAB 1: FULL-HEIGHT OPENROAD IMAGE VIEWER -->
+      <div id="tabViewer" class="panel" style="flex:1;">
+        <div class="panel-head">
+          <div style="display:flex; gap:8px; align-items:center;">
+            <span>OpenROAD View:</span>
+            <select id="viewSelect" style="width:auto; padding:4px 10px; font-size:12.5px;"></select>
           </div>
-
-          <div class="viewport-box" id="viewportBox">
-            <img id="orImg" src="./sample_alu32/final_all.webp" alt="Raw OpenROAD Layout Render" />
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button id="btnZoomIn" class="btn" type="button" style="padding:4px 10px;">+</button>
+            <button id="btnZoomOut" class="btn" type="button" style="padding:4px 10px;">-</button>
+            <button id="btnZoomFit" class="btn" type="button" style="padding:4px 10px;">Fit</button>
+            <a id="btnOpenImgRaw" class="btn" href="./sample_alu32/final_all.webp" target="_blank" rel="noopener" style="padding:4px 10px;">Full Image &#8599;</a>
           </div>
+        </div>
+        <div id="viewportBox" class="viewport-wrap">
+          <img id="orImg" src="./sample_alu32/final_all.webp" alt="OpenROAD Layout Output" />
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-head">
-          <span>2B. OpenROAD Stage Logs, Reports &amp; Artifacts</span>
-          <a class="btn run" id="btnDownloadArtifacts" style="display:none;" download>Download Silicon (.zip)</a>
-        </div>
-        <div class="card-body">
-          <div class="tabs">
-            <button class="btn tab active" data-tab="stages" type="button">6-Stage Status</button>
-            <button class="btn tab" data-tab="report" type="button">Raw 6_finish.rpt</button>
-            <button class="btn tab" data-tab="config" type="button">config.mk + SDC</button>
-            <button class="btn tab" data-tab="colab" type="button">Colab Token / Resume</button>
-          </div>
-          <div id="stageTableWrap" style="max-height:280px; overflow:auto; border:1px solid var(--border); border-radius:6px;">
-            <table class="stage-tbl">
-              <thead><tr><th>Stage</th><th>WNS (ns)</th><th>StdCells</th><th>Status / Output</th></tr></thead>
-              <tbody id="stageTbody"></tbody>
-            </table>
-          </div>
-          <pre id="rightConsole" class="out" style="display:none;"></pre>
+      <!-- TAB 2: STAGES TABLE -->
+      <div id="tabStages" class="panel" style="flex:1; display:none; overflow:auto;">
+        <table class="clean">
+          <thead><tr><th>Stage</th><th>WNS (ns)</th><th>StdCells</th><th>Details</th></tr></thead>
+          <tbody id="stageTbody"></tbody>
+        </table>
+      </div>
 
-          <div id="colabLivePanel" class="colab-box" style="display:none;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-              <strong>Colab Runner Connection &amp; 90-Min Reset Recovery</strong>
-              <a class="btn run" href="https://colab.research.google.com/github/dileep12072024-sudo/OpenROAD-OmniStudio/blob/main/colab/openroad_colab_runner.ipynb" target="_blank" rel="noopener">Open Colab Notebook &#8599;</a>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button class="btn" id="btnCopyPair" type="button">Copy Job ID + Token</button>
-              <button class="btn" id="btnCopyResume" type="button">Copy Resume Token</button>
-            </div>
-            <pre id="colabCreds" class="out" style="min-height:140px; max-height:200px;"></pre>
-          </div>
+      <!-- TAB 3: TIMING REPORT -->
+      <div id="tabReport" class="panel" style="flex:1; display:none;">
+        <pre id="reportText" class="codeview"></pre>
+      </div>
 
-          <div style="border-top:1px solid var(--border); padding-top:8px; display:flex; flex-direction:column; gap:6px;">
-            <strong style="font-size:12px;">ORFS Orchestration &amp; Hardening</strong>
-            <div class="finding HIGH"><strong>docker_shell Hardened (PR #4977):</strong> Positional <code>exec "$@"</code>, <code>--network=none</code>, opt-in <code>--x11</code>, host-relative <code>#4940</code> fix.</div>
-            <div class="finding"><strong>90-Min Colab Reset Proof:</strong> Edge KV stores per-stage <code>.odb</code> checkpoints for 24h; resume picks up from the last completed stage.</div>
-          </div>
-        </div>
+      <!-- TAB 4: GENERATED CONFIGS -->
+      <div id="tabConfig" class="panel" style="flex:1; display:none;">
+        <pre id="configText" class="codeview"></pre>
       </div>
     </section>
   </main>
+
+  <!-- CLEAN 2-STEP CLOUD RUNNER MODAL -->
+  <div id="runnerModal" class="modal-bg" role="dialog" aria-modal="true" aria-label="Run OpenROAD in Cloud">
+    <div class="modal">
+      <div class="modal-head">
+        <span>Run Unmodified OpenROAD in Cloud</span>
+        <button id="btnCloseModal" class="btn" type="button" style="padding:3px 9px;">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="step-box">
+          <strong>Step 1 — Copy your single Run Key</strong>
+          <div class="key-row">
+            <input id="inRunKey" readonly value="Generating..." />
+            <button id="btnCopyKey" class="btn primary" type="button" style="white-space:nowrap;">Copy Key</button>
+          </div>
+        </div>
+
+        <div class="step-box">
+          <strong>Step 2 — Open Colab or Kaggle, paste Run Key, press Play &#9654;</strong>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a class="btn green" href="https://colab.research.google.com/github/dileep12072024-sudo/OpenROAD-OmniStudio/blob/main/colab/openroad_colab_runner.ipynb" target="_blank" rel="noopener">Open in Google Colab &#8599;</a>
+            <a class="btn" href="https://www.kaggle.com/code" target="_blank" rel="noopener">Open Kaggle (Import GitHub Notebook) &#8599;</a>
+          </div>
+          <span class="hint">In Kaggle: <em>Create &rarr; New Notebook &rarr; File &rarr; Import Notebook &rarr; GitHub</em> &rarr; <code>dileep12072024-sudo/OpenROAD-OmniStudio</code>.</span>
+        </div>
+
+        <div class="step-box">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>Status: <span id="modalStatus">Waiting for runner...</span></strong>
+            <button id="btnCopyResume" class="btn" type="button" style="padding:4px 9px; font-size:12px;">Copy Resume Key</button>
+          </div>
+          <span class="hint">Checkpoints are saved after each stage for 24h. If Colab resets after 90 min, paste the Resume Key and press Play &#9654;.</span>
+        </div>
+      </div>
+    </div>
+  </div>
 
 <script>
 const PRESETS = {
@@ -319,30 +345,28 @@ const PRESETS = {
 };
 
 const IMG_LABELS = {
-  "final_all.webp": "Full Chip",
-  "final_routing.webp": "Routing",
-  "final_placement.webp": "Placement",
-  "final_congestion.webp": "Congestion",
+  "final_all.webp": "Full Chip (All Layers)",
+  "final_routing.webp": "Signal Routing",
+  "final_placement.webp": "Cell Placement",
+  "final_congestion.webp": "Routing Congestion Heatmap",
   "final_clocks.webp": "Clock Nets",
-  "cts_default_core_clk.webp": "CTS Tree",
-  "final_ir_drop.webp": "IR Drop",
-  "final_resizer.webp": "Resizer",
-  "final_worst_path.webp": "Worst Path",
+  "cts_default_core_clk.webp": "CTS Clock Tree Widget",
+  "final_ir_drop.webp": "IR Drop Heatmap",
+  "final_resizer.webp": "Resizer Buffers",
+  "final_worst_path.webp": "Worst Timing Path",
 };
 
-let appState = {
-  rightTab: "stages",
+let state = {
+  backendOnline: false,
   sampleSummary: null,
   sampleReport: "",
   liveJob: null,
-  activeImageUrl: "./sample_alu32/final_all.webp",
   zoom: 1, panX: 0, panY: 0,
-  backendOnline: false,
 };
 
 function getSpec() {
   return {
-    design_name: document.getElementById("inDesign").value.trim() || "design_top",
+    design_name: document.getElementById("inDesign").value.trim() || "alu_32",
     platform: document.getElementById("inPlatform").value,
     clock_port: "clk",
     clock_period_ns: parseFloat(document.getElementById("inClk").value) || 4.5,
@@ -353,87 +377,79 @@ function getSpec() {
   };
 }
 
-function getApiBase() {
-  const custom = document.getElementById("inEndpoint").value.trim().replace(/\/$/, "");
-  return custom || (appState.backendOnline ? location.origin : "");
+function setScreen(name) {
+  document.body.classList.remove("screen-code", "screen-results");
+  document.body.classList.add(`screen-${name}`);
+  document.getElementById("navCode").classList.toggle("active", name === "code");
+  document.getElementById("navResults").classList.toggle("active", name === "results");
+  if (name === "results") updateConfigPreview();
+}
+
+function setResultTab(tab) {
+  document.querySelectorAll("[data-rtab]").forEach(b => b.classList.toggle("active", b.dataset.rtab === tab));
+  document.getElementById("tabViewer").style.display = tab === "viewer" ? "flex" : "none";
+  document.getElementById("tabStages").style.display = tab === "stages" ? "flex" : "none";
+  document.getElementById("tabReport").style.display = tab === "report" ? "flex" : "none";
+  document.getElementById("tabConfig").style.display = tab === "config" ? "flex" : "none";
+}
+
+function updateConfigPreview() {
+  const s = getSpec();
+  document.getElementById("fileTitle").textContent = `${s.design_name}.v`;
+  document.getElementById("configText").textContent =
+`# config.mk (ORFS #4900 & #4940 safe)
+export DESIGN_NAME = ${s.design_name}
+export PLATFORM = ${s.platform}
+export CORE_UTILIZATION = ${s.core_utilization}
+export PLACE_DENSITY = ${s.place_density}
+export FASTROUTE_TCL = $(WORK_HOME)/fastroute_omni.tcl
+
+# constraints.sdc
+create_clock -name core_clk -period ${s.clock_period_ns.toFixed(3)} [get_ports clk]
+set_input_delay ${(s.clock_period_ns * 0.2).toFixed(3)} -clock core_clk [all_inputs]
+set_output_delay ${(s.clock_period_ns * 0.2).toFixed(3)} -clock core_clk [all_outputs]
+
+# fastroute_omni.tcl
+set_global_routing_layer_adjustment * ${s.routing_layer_adjustment.toFixed(2)}
+
+# Local Docker execution (matches upstream PR #4977)
+util/docker_shell make DESIGN_CONFIG=./designs/${s.platform}/${s.design_name}/config.mk`;
 }
 
 function applyImageTransform() {
-  const img = document.getElementById("orImg");
-  img.style.transform = `translate(${appState.panX}px, ${appState.panY}px) scale(${appState.zoom})`;
+  document.getElementById("orImg").style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
 }
 
-function setActiveImage(url) {
-  appState.activeImageUrl = url;
-  appState.zoom = 1; appState.panX = 0; appState.panY = 0;
+function setImageUrl(url) {
+  state.zoom = 1; state.panX = 0; state.panY = 0;
   document.getElementById("orImg").src = url;
   document.getElementById("btnOpenImgRaw").href = url;
   applyImageTransform();
 }
 
-function renderImageTabs(items) {
-  const wrap = document.getElementById("imageTabs");
-  wrap.innerHTML = "";
-  items.forEach((it, idx) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "btn tab" + (idx === 0 ? " active" : "");
-    btn.textContent = it.label;
-    btn.addEventListener("click", () => {
-      wrap.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      setActiveImage(it.url);
-    });
-    wrap.appendChild(btn);
+function populateViews(items) {
+  const sel = document.getElementById("viewSelect");
+  sel.innerHTML = "";
+  items.forEach(it => {
+    const opt = document.createElement("option");
+    opt.value = it.url;
+    opt.textContent = it.label;
+    sel.appendChild(opt);
   });
-  if (items.length) setActiveImage(items[0].url);
+  if (items.length) setImageUrl(items[0].url);
 }
 
-function applyMetrics(m, badgeText, stages) {
+function applyMetrics(m, badge, stages) {
   document.getElementById("kWns").textContent = `${m.wns_ns >= 0 ? "+" : ""}${m.wns_ns} / ${m.tns_ns ?? 0} ns`;
   document.getElementById("kWns").style.color = m.wns_ns >= 0 ? "var(--ok)" : "var(--danger)";
   document.getElementById("kHold").textContent = m.hold_wns_ns !== undefined ? `${m.hold_wns_ns >= 0 ? "+" : ""}${m.hold_wns_ns} ns` : "--";
-  document.getElementById("kArea").textContent = `${m.die_area_um2 ?? "--"} / ${m.cell_area_um2 ?? "--"}`;
-  document.getElementById("kCells").textContent = `${m.stdcells ?? "--"}${m.fmax_mhz ? " / " + m.fmax_mhz + "MHz" : ""}`;
-  document.getElementById("kCong").textContent = `${m.congestion_pct ?? 0}%`;
-  document.getElementById("kDrc").textContent = `${m.drc_violations ?? 0} DRC`;
-  document.getElementById("kPow").textContent = `${m.total_power_mw ?? "--"} mW`;
-  document.getElementById("kKeys").textContent = `${m.raw_orfs_metric_keys ?? "--"}`;
-  document.getElementById("sourceBadge").textContent = badgeText;
-
-  const tb = document.getElementById("stageTbody");
-  tb.innerHTML = (stages || []).map(s => `<tr><td>${s.stage}</td><td>${s.wns_ns ?? "--"}</td><td>${s.stdcells ?? "--"}</td><td>${s.notes || s.status || "completed"}</td></tr>`).join("");
-}
-
-function updateRightTab() {
-  const spec = getSpec();
-  const isStages = appState.rightTab === "stages";
-  const isColab = appState.rightTab === "colab";
-  document.getElementById("stageTableWrap").style.display = isStages ? "block" : "none";
-  document.getElementById("colabLivePanel").style.display = isColab ? "flex" : "none";
-  const el = document.getElementById("rightConsole");
-  el.style.display = (isStages || isColab) ? "none" : "block";
-
-  if (appState.rightTab === "config") {
-    el.textContent = `# config.mk (ORFS #4900 & #4940 safe)\nexport DESIGN_NAME = ${spec.design_name}\nexport PLATFORM = ${spec.platform}\nexport CORE_UTILIZATION = ${spec.core_utilization}\nexport PLACE_DENSITY = ${spec.place_density}\nexport FASTROUTE_TCL = $(WORK_HOME)/fastroute_omni.tcl\n\n# constraints.sdc\ncreate_clock -name core_clk -period ${spec.clock_period_ns.toFixed(3)} [get_ports clk]\nset_input_delay ${(spec.clock_period_ns * 0.2).toFixed(3)} -clock core_clk [all_inputs]\nset_output_delay ${(spec.clock_period_ns * 0.2).toFixed(3)} -clock core_clk [all_outputs]\n\n# fastroute_omni.tcl\nset_global_routing_layer_adjustment * ${spec.routing_layer_adjustment.toFixed(2)}\n\n# Hardened local ORFS command (matches upstream PR #4977)\nutil/docker_shell make DESIGN_CONFIG=./designs/${spec.platform}/${spec.design_name}/config.mk`;
-  } else if (appState.rightTab === "report") {
-    const liveRpt = appState.liveJob?.result?.raw_reports?.["6_finish.rpt"];
-    el.textContent = liveRpt || appState.sampleReport || "Run Colab job or view sample 6_finish.rpt...";
-  }
-}
-
-function setScreenMode(mode) {
-  document.body.classList.remove("mode-editor", "mode-output", "mode-split");
-  document.body.classList.add(`mode-${mode}`);
-  document.getElementById("btnScreenEditor").classList.toggle("active", mode === "editor");
-  document.getElementById("btnScreenOutput").classList.toggle("active", mode === "output");
-  document.getElementById("btnScreenSplit").classList.toggle("active", mode === "split");
-}
-
-function selectRightTab(tabName) {
-  appState.rightTab = tabName;
-  document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
-  updateRightTab();
+  document.getElementById("kCells").textContent = `${m.fmax_mhz ? m.fmax_mhz + " MHz" : "--"} / ${m.stdcells ?? "--"}`;
+  document.getElementById("kArea").textContent = `${m.die_area_um2 ?? "--"} / ${m.cell_area_um2 ?? "--"} um2`;
+  document.getElementById("kPow").textContent = `${m.drc_violations ?? 0} DRC / ${m.total_power_mw ?? "--"} mW`;
+  document.getElementById("sourceBadge").textContent = badge;
+  document.getElementById("stageTbody").innerHTML = (stages || []).map(s =>
+    `<tr><td>${s.stage}</td><td>${s.wns_ns ?? "--"}</td><td>${s.stdcells ?? "--"}</td><td>${s.notes || s.status || "completed"}</td></tr>`
+  ).join("");
 }
 
 async function loadVerifiedSample() {
@@ -442,98 +458,101 @@ async function loadVerifiedSample() {
       fetch("./sample_alu32/summary.json").then(r => r.json()),
       fetch("./sample_alu32/6_finish.rpt").then(r => r.text()),
     ]);
-    appState.sampleSummary = sum;
-    appState.sampleReport = rpt;
+    state.sampleSummary = sum;
+    state.sampleReport = rpt;
     applyMetrics(sum.metrics, `Verified OpenROAD Sample (${sum.design_name} @ ${sum.platform})`, sum.stages);
-    renderImageTabs(sum.images.map(i => ({ label: i.label, url: `./sample_alu32/${i.id}` })));
-    updateRightTab();
-  } catch (e) {
-    console.warn("Sample load skipped:", e);
-  }
+    populateViews(sum.images.map(i => ({ label: IMG_LABELS[i.id] || i.label, url: `./sample_alu32/${i.id}` })));
+    document.getElementById("reportText").textContent = rpt;
+  } catch {}
 }
 
-let jobPollTimer = null;
+let pollTimer = null;
 
-async function startColabJob() {
-  const spec = getSpec();
-  const base = getApiBase();
-  selectRightTab("colab");
-  setScreenMode("output");
-  const dlBtn = document.getElementById("btnDownloadArtifacts");
-  dlBtn.style.display = "none";
-  if (jobPollTimer) { clearInterval(jobPollTimer); jobPollTimer = null; }
+async function openCloudRunnerModal() {
+  document.getElementById("runnerModal").classList.add("open");
+  document.getElementById("inRunKey").value = "Creating job token...";
+  document.getElementById("modalStatus").textContent = "Creating job...";
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
 
-  if (!base) {
-    document.getElementById("colabCreds").textContent = "Backend API unavailable on this host. Set Backend URL to https://openroad-omnistudio.dileep12072024.workers.dev";
-    return;
-  }
-  const headers = { "Content-Type": "application/json" };
-  const tok = document.getElementById("inToken").value.trim();
-  if (tok) headers["Authorization"] = `Bearer ${tok}`;
-  const res = await fetch(`${base}/v1/jobs`, { method: "POST", headers, body: JSON.stringify({ spec, ttl_seconds: 86400 }) }).then(r => r.json());
-  appState.liveJob = res;
-  try { localStorage.setItem("orstudio_last_job", JSON.stringify({ base, ...res })); } catch {}
+  const base = state.backendOnline ? location.origin : "https://openroad-omnistudio.dileep12072024.workers.dev";
+  try {
+    const res = await fetch(`${base}/v1/jobs`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ spec: getSpec(), ttl_seconds: 86400 }),
+    }).then(r => r.json());
+    state.liveJob = res;
+    document.getElementById("inRunKey").value = `${res.job_id}.${res.job_token}`;
+    document.getElementById("modalStatus").textContent = "Ready — paste key in Colab or Kaggle and press Play";
 
-  document.getElementById("colabCreds").textContent = JSON.stringify({
-    API_BASE: base,
-    JOB_ID: res.job_id,
-    JOB_TOKEN: res.job_token,
-    RESUME_TOKEN: res.resume_token,
-    status: res.status,
-    note: "Paste JOB_ID + JOB_TOKEN into Colab Cells 1-3. Save RESUME_TOKEN in case Colab resets at 90 minutes."
-  }, null, 2);
-
-  if (res.job_id) {
-    jobPollTimer = setInterval(async () => {
+    pollTimer = setInterval(async () => {
       try {
         const st = await fetch(`${base}/v1/jobs/${encodeURIComponent(res.job_id)}`).then(r => r.json());
-        appState.liveJob = { ...appState.liveJob, ...st };
+        document.getElementById("modalStatus").textContent = st.current_stage
+          ? `Running stage: ${st.current_stage} (${(st.completed_stages || []).length}/6)`
+          : st.status;
         if (st.result?.metrics) {
-          applyMetrics(st.result.metrics, `Live Colab OpenROAD (${st.design_name} @ ${st.platform} — ${st.current_stage || st.status})`, st.result.stages || []);
+          applyMetrics(st.result.metrics, `Live OpenROAD (${st.design_name} @ ${st.platform})`, st.result.stages || []);
+        }
+        if (st.result?.raw_reports?.["6_finish.rpt"]) {
+          document.getElementById("reportText").textContent = st.result.raw_reports["6_finish.rpt"];
         }
         if (Array.isArray(st.image_names) && st.image_names.length) {
-          renderImageTabs(st.image_names.map(fn => ({ label: IMG_LABELS[fn] || fn.replace(".webp", ""), url: `${base}/v1/jobs/${encodeURIComponent(res.job_id)}/images/${encodeURIComponent(fn)}` })));
+          populateViews(st.image_names.map(fn => ({
+            label: IMG_LABELS[fn] || fn.replace(".webp", ""),
+            url: `${base}/v1/jobs/${encodeURIComponent(res.job_id)}/images/${encodeURIComponent(fn)}`,
+          })));
         }
         if (st.status === "completed") {
-          clearInterval(jobPollTimer);
-          jobPollTimer = null;
-          updateRightTab();
+          clearInterval(pollTimer); pollTimer = null;
+          document.getElementById("modalStatus").textContent = "Completed!";
+          const dl = document.getElementById("btnDownloadArtifacts");
           if (st.has_artifact_zip) {
-            dlBtn.href = `${base}/v1/jobs/${encodeURIComponent(res.job_id)}/artifact.zip`;
-            dlBtn.style.display = "inline-flex";
+            dl.href = `${base}/v1/jobs/${encodeURIComponent(res.job_id)}/artifact.zip`;
+            dl.style.display = "inline-flex";
           }
+          document.getElementById("runnerModal").classList.remove("open");
+          setScreen("results");
         }
-        document.getElementById("colabCreds").textContent = JSON.stringify({
-          JOB_ID: res.job_id,
-          status: st.status,
-          completed_stages: st.completed_stages || [],
-          has_checkpoint: st.has_checkpoint,
-          has_artifact_zip: st.has_artifact_zip,
-          RESUME_TOKEN: res.resume_token,
-        }, null, 2);
       } catch {}
     }, 3000);
+  } catch (e) {
+    document.getElementById("modalStatus").textContent = "Failed to reach broker";
   }
 }
 
 async function init() {
   document.getElementById("inRtl").value = PRESETS.alu_32.rtl;
+  updateConfigPreview();
   try {
     const r = await fetch("/health");
-    if (r.ok) {
-      appState.backendOnline = true;
-      document.getElementById("modePill").textContent = "Edge Broker Ready";
-    } else {
-      document.getElementById("modePill").textContent = "Standalone UI";
-    }
-  } catch {
-    document.getElementById("modePill").textContent = "Standalone UI";
-  }
+    if (r.ok) state.backendOnline = true;
+  } catch {}
   await loadVerifiedSample();
 }
 
-// Event Wiring
-document.getElementById("presetSel").addEventListener("change", e => {
+// Navigation & Events
+document.getElementById("navCode").addEventListener("click", () => setScreen("code"));
+document.getElementById("navResults").addEventListener("click", () => setScreen("results"));
+document.getElementById("btnRunCloud").addEventListener("click", openCloudRunnerModal);
+document.getElementById("btnSideRun").addEventListener("click", openCloudRunnerModal);
+document.getElementById("btnCloseModal").addEventListener("click", () => document.getElementById("runnerModal").classList.remove("open"));
+document.getElementById("btnViewSample").addEventListener("click", () => { loadVerifiedSample(); setScreen("results"); setResultTab("viewer"); });
+
+document.getElementById("btnCopyKey").addEventListener("click", () => {
+  const val = document.getElementById("inRunKey").value;
+  navigator.clipboard?.writeText(val);
+  document.getElementById("btnCopyKey").textContent = "Copied!";
+  setTimeout(() => { document.getElementById("btnCopyKey").textContent = "Copy Key"; }, 1600);
+});
+document.getElementById("btnCopyResume").addEventListener("click", () => {
+  if (!state.liveJob) return;
+  navigator.clipboard?.writeText(`${state.liveJob.job_id}.resume.${state.liveJob.resume_token}`);
+  document.getElementById("btnCopyResume").textContent = "Resume Key Copied!";
+  setTimeout(() => { document.getElementById("btnCopyResume").textContent = "Copy Resume Key"; }, 1600);
+});
+
+document.getElementById("presetSel").addEventListener("change", (e) => {
   const p = PRESETS[e.target.value];
   document.getElementById("inDesign").value = p.name;
   document.getElementById("inPlatform").value = p.platform;
@@ -542,67 +561,45 @@ document.getElementById("presetSel").addEventListener("change", e => {
   document.getElementById("inDensity").value = p.density;
   document.getElementById("inRouteAdj").value = p.adj;
   document.getElementById("inRtl").value = p.rtl;
-  updateRightTab();
+  updateConfigPreview();
 });
 
-document.getElementById("btnScreenEditor").addEventListener("click", () => setScreenMode("editor"));
-document.getElementById("btnScreenOutput").addEventListener("click", () => setScreenMode("output"));
-document.getElementById("btnScreenSplit").addEventListener("click", () => setScreenMode("split"));
-document.getElementById("btnBackEditor").addEventListener("click", () => setScreenMode("editor"));
+document.getElementById("viewSelect").addEventListener("change", (e) => setImageUrl(e.target.value));
+document.querySelectorAll("[data-rtab]").forEach(btn => btn.addEventListener("click", () => setResultTab(btn.dataset.rtab)));
 
-function prepareOutputScreen() {
-  selectRightTab("config");
-  setScreenMode("output");
-}
-document.getElementById("btnRunFlow").addEventListener("click", prepareOutputScreen);
-document.getElementById("btnTopRun").addEventListener("click", prepareOutputScreen);
-document.getElementById("btnGenBundle").addEventListener("click", prepareOutputScreen);
-document.getElementById("btnViewSample").addEventListener("click", () => { loadVerifiedSample(); selectRightTab("stages"); setScreenMode("output"); });
-document.getElementById("btnColabJob").addEventListener("click", startColabJob);
-
-document.getElementById("btnCopyPair").addEventListener("click", () => {
-  if (!appState.liveJob) return;
-  navigator.clipboard?.writeText(`JOB_ID = "${appState.liveJob.job_id}"\nJOB_TOKEN = "${appState.liveJob.job_token}"`);
-});
-document.getElementById("btnCopyResume").addEventListener("click", () => {
-  if (!appState.liveJob) return;
-  navigator.clipboard?.writeText(`JOB_ID = "${appState.liveJob.job_id}"\nRESUME_TOKEN = "${appState.liveJob.resume_token}"`);
-});
-
-window.addEventListener("keydown", (e) => {
-  if (e.key === "F9" || ((e.ctrlKey || e.metaKey) && e.key === "Enter")) {
-    e.preventDefault();
-    prepareOutputScreen();
-  } else if (e.key === "Escape" && document.body.classList.contains("mode-output")) {
-    setScreenMode("editor");
-  }
-});
-
-// Interactive Zoom & Pan on Raw OpenROAD Renders
 const vp = document.getElementById("viewportBox");
 let dragging = false, lx = 0, ly = 0;
 vp.addEventListener("mousedown", (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
 window.addEventListener("mouseup", () => { dragging = false; });
 window.addEventListener("mousemove", (e) => {
   if (!dragging) return;
-  appState.panX += e.clientX - lx;
-  appState.panY += e.clientY - ly;
+  state.panX += e.clientX - lx; state.panY += e.clientY - ly;
   lx = e.clientX; ly = e.clientY;
   applyImageTransform();
 });
 vp.addEventListener("wheel", (e) => {
   e.preventDefault();
-  appState.zoom = Math.max(0.6, Math.min(8, appState.zoom * (e.deltaY < 0 ? 1.15 : 0.87)));
+  state.zoom = Math.max(0.6, Math.min(8, state.zoom * (e.deltaY < 0 ? 1.15 : 0.87)));
   applyImageTransform();
 }, { passive: false });
-document.getElementById("btnZoomIn").addEventListener("click", () => { appState.zoom = Math.min(8, appState.zoom * 1.3); applyImageTransform(); });
-document.getElementById("btnZoomOut").addEventListener("click", () => { appState.zoom = Math.max(0.6, appState.zoom / 1.3); applyImageTransform(); });
-document.getElementById("btnZoomFit").addEventListener("click", () => { appState.zoom = 1; appState.panX = 0; appState.panY = 0; applyImageTransform(); });
+document.getElementById("btnZoomIn").addEventListener("click", () => { state.zoom = Math.min(8, state.zoom * 1.3); applyImageTransform(); });
+document.getElementById("btnZoomOut").addEventListener("click", () => { state.zoom = Math.max(0.6, state.zoom / 1.3); applyImageTransform(); });
+document.getElementById("btnZoomFit").addEventListener("click", () => { state.zoom = 1; state.panX = 0; state.panY = 0; applyImageTransform(); });
 
-document.querySelectorAll("[data-tab]").forEach(btn => btn.addEventListener("click", () => selectRightTab(btn.dataset.tab)));
 document.getElementById("btnTheme").addEventListener("click", () => {
   document.body.classList.toggle("dark");
-  document.getElementById("btnTheme").textContent = document.body.classList.contains("dark") ? "Light Mode" : "Dark Mode";
+  document.getElementById("btnTheme").textContent = document.body.classList.contains("dark") ? "Light" : "Dark";
+});
+
+window.addEventListener("keydown", (e) => {
+  if (e.key === "F9" || ((e.ctrlKey || e.metaKey) && e.key === "Enter")) {
+    e.preventDefault();
+    openCloudRunnerModal();
+  } else if (e.key === "Escape") {
+    const mod = document.getElementById("runnerModal");
+    if (mod.classList.contains("open")) mod.classList.remove("open");
+    else if (document.body.classList.contains("screen-results")) setScreen("code");
+  }
 });
 
 init();
