@@ -909,6 +909,7 @@ async function loadVerifiedSample() {
 
 let jobPollTimer = null;
 let runnerPollTimer = null;
+let kaggleStatusTimer = null;
 const RUNNER_STORAGE_KEY = "orstudio_runner_v1";
 const KAGGLE_STORAGE_KEY = "orstudio_kaggle_v1";
 
@@ -1019,6 +1020,7 @@ async function pollRunnerStatusOnce() {
     state.runnerOnline = Boolean(st.online);
     updateRunnerPillUi(st);
     if (state.runnerOnline) {
+      if (kaggleStatusTimer) { clearInterval(kaggleStatusTimer); kaggleStatusTimer = null; }
       const detail = st.status_msg ? ` — ${st.status_msg}` : "";
       document.getElementById("modalStatus").textContent = `Connected to ${st.env_label || "Cloud"} (${st.cpus || "?"} CPUs, ${st.ram_gb || "?"} GB RAM)${detail}`;
       document.getElementById("termHost").textContent = `runner@${(st.env_label || "cloud").toLowerCase().replace(/\s+/g, "-")} (${st.cpus || "?"}c) ~ % openroad-flow-scripts`;
@@ -1105,6 +1107,49 @@ function startJobPolling(jobId) {
   }, 2500);
 }
 
+function startKaggleStatusPolling(username, key, slugName, kernelUrl) {
+  if (kaggleStatusTimer) clearInterval(kaggleStatusTimer);
+  let lastKernelState = "";
+  const base = apiBase();
+  const appendLog = (txt) => {
+    ["terminalOutput", "miniTermOut"].forEach(id => {
+      const pre = document.getElementById(id);
+      pre.textContent += txt;
+      pre.scrollTop = pre.scrollHeight;
+    });
+  };
+  kaggleStatusTimer = setInterval(async () => {
+    if (state.runnerOnline) {
+      clearInterval(kaggleStatusTimer); kaggleStatusTimer = null;
+      return;
+    }
+    try {
+      const st = await fetch(`${base}/v1/kaggle/status`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, key, slug: slugName }),
+      }).then(r => r.json());
+      if (!st.ok) return;
+      const ks = String(st.kernel_status || "unknown");
+      if (ks !== lastKernelState) {
+        lastKernelState = ks;
+        appendLog(`[kaggle] Kernel state: ${ks}${st.failure_message ? ` — ${st.failure_message}` : ""}\n`);
+        document.getElementById("miniTermStatus").textContent = `Kaggle: ${ks}`;
+        document.getElementById("sourceBadge").textContent = `Kaggle VM: ${ks}`;
+      }
+      if (ks === "error" || ks === "cancel" || (ks === "complete" && !state.runnerOnline)) {
+        clearInterval(kaggleStatusTimer); kaggleStatusTimer = null;
+        if (jobPollTimer) { clearInterval(jobPollTimer); jobPollTimer = null; }
+        const hint = st.failure_message || `Kernel ended (${ks}) before connecting. Check if Internet / phone verification is enabled at ${st.url || kernelUrl}`;
+        appendLog(`\n[error] ${hint}\nNotebook URL: ${st.url || kernelUrl}\n`);
+        document.getElementById("sourceBadge").textContent = `Kaggle ${ks}: check Live Console`;
+        document.getElementById("archStateLbl").textContent = ks;
+        showToast(`Kaggle kernel ${ks} — check console`);
+      }
+    } catch {}
+  }, 3000);
+}
+
 async function dispatchJobToRunner() {
   if (!state.runner) {
     try { await ensureRunner(false); } catch { return openConnectModal(true); }
@@ -1112,6 +1157,7 @@ async function dispatchJobToRunner() {
   const base = apiBase();
   document.getElementById("dlLabel").textContent = "Download (.zip)";
   state.userChoseTab = false;
+  if (kaggleStatusTimer) { clearInterval(kaggleStatusTimer); kaggleStatusTimer = null; }
 
   if (!state.runnerOnline && state.kaggleCreds) {
     setScreen("results");
@@ -1133,6 +1179,7 @@ async function dispatchJobToRunner() {
           ttl_seconds: 86400,
           runner_id: state.runner.runner_id,
           runner_token: state.runner.runner_token,
+          replace_queue: true,
         }),
       }).then(r => r.json());
       if (!jobRes.ok) throw new Error(jobRes.error || "Failed to queue job");
@@ -1153,10 +1200,11 @@ async function dispatchJobToRunner() {
       if (!kRes.ok) {
         throw new Error(kRes.error || `Kaggle launch failed (${kRes.status || "error"})`);
       }
-      const bootMsg = `[kaggle] Pushed ${kRes.slug} (v${kRes.versionNumber || "latest"}).\n[kaggle] Waiting ~15-30s for Kaggle VM to boot & stream OpenROAD...\n`;
+      const bootMsg = `[kaggle] Pushed ${kRes.slug} (v${kRes.versionNumber || "latest"}) -> ${kRes.url}\n[kaggle] Tracking Kaggle VM boot status...\n`;
       document.getElementById("terminalOutput").textContent += bootMsg;
       document.getElementById("miniTermOut").textContent += bootMsg;
-      document.getElementById("sourceBadge").textContent = "Kaggle VM booting — live stream active...";
+      document.getElementById("sourceBadge").textContent = "Kaggle VM pushed — checking status...";
+      startKaggleStatusPolling(state.kaggleCreds.username, state.kaggleCreds.key, kRes.slug_name || "openroad-omnistudio-worker", kRes.url);
       showToast("Kaggle VM launched — watching Live Build");
     } catch (err) {
       const msg = err?.message || "Kaggle launch failed";

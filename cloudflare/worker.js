@@ -304,9 +304,42 @@ export default {
         return json({
           ok: true,
           slug: fullSlug,
+          slug_name: slugName,
           ref: kJson?.ref || fullSlug,
           url: kJson?.url || `https://www.kaggle.com/code/${fullSlug}`,
           versionNumber: kJson?.versionNumber || null,
+        });
+      }
+
+      // POST /v1/kaggle/status — poll Kaggle kernel execution state & failureMessage directly
+      if (request.method === "POST" && url.pathname === "/v1/kaggle/status") {
+        const body = await request.json().catch(() => ({}));
+        const username = String(body.username || "").trim();
+        const apiKey = String(body.key || "").trim();
+        const slugName = String(body.slug || "openroad-omnistudio-worker").trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "") || "openroad-omnistudio-worker";
+        if (!username || !apiKey) return json({ ok: false, error: "kaggle_credentials_required" }, 400);
+        const authHeader = apiKey.startsWith("KGAT_") || apiKey.length > 32
+          ? `Bearer ${apiKey}`
+          : `Basic ${btoa(`${username}:${apiKey}`)}`;
+        const sUrl = `https://www.kaggle.com/api/v1/kernels/status?userName=${encodeURIComponent(username)}&kernelSlug=${encodeURIComponent(slugName)}`;
+        const sResp = await fetch(sUrl, {
+          method: "GET",
+          headers: {
+            "Authorization": authHeader,
+            "User-Agent": "OpenROAD-OmniStudio-Broker/1.0",
+          },
+        });
+        const sText = await sResp.text();
+        let sJson = null;
+        try { sJson = JSON.parse(sText); } catch {}
+        if (!sResp.ok) {
+          return json({ ok: false, status: sResp.status, error: sJson?.message || sJson?.error || sText.slice(0, 200) }, sResp.status);
+        }
+        return json({
+          ok: true,
+          kernel_status: sJson?.status || "unknown",
+          failure_message: sJson?.failureMessage || null,
+          url: `https://www.kaggle.com/code/${username}/${slugName}`,
         });
       }
 
@@ -343,7 +376,7 @@ export default {
         if (body.runner_id && body.runner_token) {
           const runner = await store.getJson(`runner:${body.runner_id}`);
           if (runner && timingSafeEqualStr(String(body.runner_token), runner.runner_token)) {
-            const queue = (await store.getJson(`runner_queue:${body.runner_id}`)) || [];
+            const queue = body.replace_queue ? [] : ((await store.getJson(`runner_queue:${body.runner_id}`)) || []);
             const nextQueue = Array.isArray(queue) ? [...queue, jobId] : [jobId];
             await store.putJson(`runner_queue:${body.runner_id}`, nextQueue, 86400);
             dispatched = true;

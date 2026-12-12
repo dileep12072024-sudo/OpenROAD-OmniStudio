@@ -378,6 +378,26 @@ def main() -> None:
             if once and time.monotonic() >= wait_deadline:
                 break
             time.sleep(2.5)
+    except Exception as exc:
+        err_msg = f"[runner error] {exc}"
+        _RUNNER_STATUS["msg"] = f"Error: {str(exc)[:90]}"
+        log(err_msg)
+        try:
+            req_json(
+                f"{base}/v1/runners/{runner_id}/poll",
+                {
+                    "env_label": env_label,
+                    "cpus": cpus,
+                    "ram_gb": ram_gb,
+                    "status_msg": _RUNNER_STATUS["msg"],
+                    "log_tail": _get_log_tail(),
+                    "heartbeat_only": True,
+                },
+                token=runner_token,
+            )
+        except Exception:
+            pass
+        raise
     finally:
         stop_hb.set()
 
