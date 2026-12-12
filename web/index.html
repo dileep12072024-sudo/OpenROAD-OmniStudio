@@ -110,11 +110,14 @@
 
   /* Spacious Container */
   .wrap {
-    max-width: 1440px; margin: 0 auto; padding: 20px 26px;
-    height: calc(100vh - 56px); display: flex; flex-direction: column; gap: 16px;
+    max-width: 1440px; margin: 0 auto; padding: 18px 24px;
+    height: calc(100vh - 56px); display: flex; flex-direction: column; gap: 14px;
   }
+  body.screen-results .wrap { max-width: none; padding: 10px 14px 12px; gap: 8px; }
   body.screen-code #resultsScreen { display: none; }
   body.screen-results #codeScreen { display: none; }
+  .runner-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); transition: background 0.2s var(--ease); }
+  .runner-dot.ok { background: var(--ok); box-shadow: 0 0 0 3px rgba(27, 138, 60, 0.18); }
 
   /* Screen 1: Xcode-Inspired Editor + Precision Inspector */
   .code-layout { display: grid; grid-template-columns: 1fr 348px; gap: 18px; flex: 1; min-height: 0; }
@@ -158,25 +161,25 @@
   }
   .hint { font-size: 12px; color: var(--muted); line-height: 1.55; margin: 0; }
 
-  /* Screen 2: Spacious OpenROAD Results */
-  .metrics-strip { display: grid; grid-template-columns: repeat(5, 1fr) auto; gap: 12px; align-items: stretch; }
+  /* Screen 2: Uncongested Full-Height OpenROAD Results & Live Terminal */
+  .metrics-strip { display: grid; grid-template-columns: repeat(5, 1fr) auto; gap: 8px; align-items: center; }
   @media (max-width: 1000px) { .metrics-strip { grid-template-columns: repeat(2, 1fr); } }
   .metric-card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-    padding: 11px 14px; box-shadow: var(--shadow-sm);
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 7px 12px; box-shadow: var(--shadow-sm);
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap;
   }
-  .metric-card small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; margin-bottom: 3px; }
+  .metric-card small { font-size: 11px; color: var(--muted); font-weight: 500; }
   .metric-card strong {
-    font-size: 15px; font-weight: 600; letter-spacing: -0.015em;
+    font-size: 13.5px; font-weight: 600; letter-spacing: -0.015em;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums;
   }
 
-  .subbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .tab-row { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--seg-bg); gap: 2px; }
   .tab-row button {
     border: none; background: transparent; color: var(--muted);
-    padding: 6px 14px; border-radius: 7px; font-size: 12.5px; font-weight: 500; cursor: pointer;
-    transition: all 0.2s var(--ease);
+    padding: 5px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 500; cursor: pointer;
+    transition: all 0.2s var(--ease); white-space: nowrap;
   }
   .tab-row button.active {
     background: var(--surface); color: var(--text); font-weight: 600;
@@ -184,25 +187,44 @@
   }
   .status-badge {
     display: inline-flex; align-items: center; gap: 6px;
-    font-size: 12px; font-weight: 500; color: var(--ok); background: var(--surface);
-    border: 1px solid var(--border); padding: 5px 12px; border-radius: 9999px; box-shadow: var(--shadow-sm);
+    font-size: 12px; font-weight: 500; color: var(--ok); background: var(--surface-2);
+    border: 1px solid var(--border); padding: 4px 11px; border-radius: 9999px;
+    white-space: nowrap; max-width: 340px; overflow: hidden; text-overflow: ellipsis;
   }
-  .status-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  .status-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex-shrink: 0; }
 
-  .result-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .result-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+  .workspace-card { flex: 1; min-height: 0; }
+  .workspace-card.theater { position: fixed; inset: 0; z-index: 60; border-radius: 0; border: none; }
+  .workspace-head {
+    padding: 7px 12px; background: var(--surface); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .viewer-tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .viewport-wrap {
-    flex: 1; min-height: 360px; background: #000000; position: relative; overflow: hidden;
+    flex: 1; min-height: 480px; background: #000000; position: relative; overflow: hidden;
     display: flex; align-items: center; justify-content: center; cursor: grab;
   }
   .viewport-wrap:active { cursor: grabbing; }
-  .viewport-wrap img { max-width: 100%; max-height: 100%; transform-origin: center center; pointer-events: none; user-select: none; }
+  .viewport-wrap img { width: 100%; height: 100%; object-fit: contain; transform-origin: center center; pointer-events: none; user-select: none; }
+  .term-shell {
+    flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--code-bg);
+  }
+  .term-bar {
+    height: 32px; padding: 0 14px; background: var(--code-bar);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11.5px; color: #9aa3b2; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .term-dots { display: inline-flex; gap: 6px; align-items: center; margin-right: 8px; }
+  .term-dots span { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
   pre.codeview {
-    flex: 1; margin: 0; padding: 18px; background: var(--code-bg); color: var(--code-text);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.6;
-    overflow: auto; white-space: pre-wrap;
+    flex: 1; margin: 0; padding: 16px 18px; background: var(--code-bg); color: var(--code-text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.55;
+    overflow: auto; white-space: pre-wrap; word-break: break-word;
   }
   table.clean { width: 100%; border-collapse: collapse; font-size: 13px; }
-  table.clean th, table.clean td { padding: 12px 16px; border-bottom: 1px solid var(--border); text-align: left; font-variant-numeric: tabular-nums; }
+  table.clean th, table.clean td { padding: 11px 16px; border-bottom: 1px solid var(--border); text-align: left; font-variant-numeric: tabular-nums; }
   table.clean th { background: var(--surface-2); color: var(--muted); font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
 
   /* Apple Sheet Modal */
@@ -259,7 +281,7 @@
 
     <div class="actions">
       <button id="btnRunnerPill" class="btn" type="button" title="Connect your Colab or Kaggle account">
-        <span id="runnerDot" style="width:7px;height:7px;border-radius:50%;background:var(--muted);"></span>
+        <span id="runnerDot" class="runner-dot"></span>
         <span id="runnerLabel">Connect Cloud</span>
       </button>
       <button id="btnRunCloud" class="btn primary" type="button">
@@ -331,110 +353,123 @@
       </div>
     </section>
 
-    <!-- SCREEN 2: SPACIOUS OPENROAD INSPECTOR -->
-    <section id="resultsScreen" class="result-stage" style="gap:14px;">
+    <!-- SCREEN 2: SPACIOUS OPENROAD WORKSPACE & LIVE TERMINAL -->
+    <section id="resultsScreen" class="result-stage">
       <div class="metrics-strip">
         <div class="metric-card"><small>Setup WNS / TNS</small><strong id="kWns">--</strong></div>
         <div class="metric-card"><small>Hold WNS</small><strong id="kHold">--</strong></div>
         <div class="metric-card"><small>Fmax / StdCells</small><strong id="kCells">--</strong></div>
         <div class="metric-card"><small>Die / Cell Area</small><strong id="kArea">--</strong></div>
         <div class="metric-card"><small>DRC / Power</small><strong id="kPow">--</strong></div>
-        <a id="btnDownloadArtifacts" class="btn green" style="display:none; align-self:center;" download>
+        <a id="btnDownloadArtifacts" class="btn green" style="display:none; padding:7px 14px;" download>
           <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
           GDSII (.zip)
         </a>
       </div>
 
-      <div class="subbar">
-        <div class="tab-row">
-          <button class="active" data-rtab="viewer" type="button">Layout Viewer</button>
-          <button data-rtab="stages" type="button">Stages</button>
-          <button data-rtab="report" type="button">Timing Report</button>
-          <button data-rtab="config" type="button">ORFS Configs</button>
-        </div>
-        <span id="sourceBadge" class="status-badge">Verified OpenROAD Sample (alu_32 @ nangate45)</span>
-      </div>
-
-      <div id="tabViewer" class="panel" style="flex:1;">
-        <div class="panel-head">
-          <div style="display:flex; gap:10px; align-items:center;">
-            <span style="color:var(--muted); font-weight:500;">OpenROAD Layer</span>
-            <select id="viewSelect" style="width:auto; padding:5px 10px; font-size:12.5px;"></select>
+      <div id="workspaceCard" class="panel workspace-card">
+        <div class="workspace-head">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div class="tab-row">
+              <button class="active" data-rtab="viewer" type="button">Layout</button>
+              <button data-rtab="terminal" type="button">Live Terminal</button>
+              <button data-rtab="stages" type="button">Stages</button>
+              <button data-rtab="report" type="button">Timing</button>
+              <button data-rtab="config" type="button">Configs</button>
+            </div>
+            <span id="sourceBadge" class="status-badge">Verified OpenROAD Sample (alu_32 @ nangate45)</span>
           </div>
-          <div style="display:flex; gap:6px; align-items:center;">
+
+          <div id="viewerTools" class="viewer-tools">
+            <select id="viewSelect" style="width:auto; padding:5px 10px; font-size:12.5px;" aria-label="OpenROAD Layer"></select>
             <button id="btnZoomOut" class="btn icon-only" type="button" title="Zoom Out" aria-label="Zoom Out">
               <svg class="ico" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
             </button>
             <button id="btnZoomIn" class="btn icon-only" type="button" title="Zoom In" aria-label="Zoom In">
               <svg class="ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
             </button>
-            <button id="btnZoomFit" class="btn" type="button" style="padding:5px 12px;">Fit</button>
-            <a id="btnOpenImgRaw" class="btn" href="./sample_alu32/final_all.webp" target="_blank" rel="noopener" style="padding:5px 12px;">
-              Open
+            <button id="btnZoomFit" class="btn" type="button" style="padding:5px 11px;">Fit</button>
+            <button id="btnTheater" class="btn icon-only" type="button" title="Toggle Full Viewport" aria-label="Toggle Full Viewport">
+              <svg class="ico" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+            </button>
+            <a id="btnOpenImgRaw" class="btn icon-only" href="./sample_alu32/final_all.webp" target="_blank" rel="noopener" title="Open Full Image in Tab" aria-label="Open Full Image in Tab">
               <svg class="ico" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
             </a>
           </div>
         </div>
-        <div id="viewportBox" class="viewport-wrap">
-          <img id="orImg" src="./sample_alu32/final_all.webp" alt="OpenROAD Layout Output" />
+
+        <div id="tabViewer" style="flex:1; min-height:0; display:flex; flex-direction:column;">
+          <div id="viewportBox" class="viewport-wrap" title="Scroll to zoom, drag to pan, double-click to fit">
+            <img id="orImg" src="./sample_alu32/final_all.webp" alt="OpenROAD Layout Output" />
+          </div>
         </div>
-      </div>
 
-      <div id="tabStages" class="panel" style="flex:1; display:none; overflow:auto;">
-        <table class="clean">
-          <thead><tr><th>Stage</th><th>WNS (ns)</th><th>StdCells</th><th>Details</th></tr></thead>
-          <tbody id="stageTbody"></tbody>
-        </table>
-      </div>
+        <div id="tabTerminal" class="term-shell" style="display:none;">
+          <div class="term-bar">
+            <div>
+              <span class="term-dots"><span style="background:#ff5f56"></span><span style="background:#ffbd2e"></span><span style="background:#27c93f"></span></span>
+              <span id="termHost">runner@cloud ~ % openroad-flow-scripts</span>
+            </div>
+            <span id="termStatus">Idle — connect Colab or Kaggle once to stream live execution</span>
+          </div>
+          <pre id="terminalOutput" class="codeview">Waiting for live cloud runner logs...</pre>
+        </div>
 
-      <div id="tabReport" class="panel" style="flex:1; display:none;">
-        <pre id="reportText" class="codeview"></pre>
-      </div>
+        <div id="tabStages" style="flex:1; display:none; overflow:auto;">
+          <table class="clean">
+            <thead><tr><th>Stage</th><th>WNS (ns)</th><th>StdCells</th><th>Details</th></tr></thead>
+            <tbody id="stageTbody"></tbody>
+          </table>
+        </div>
 
-      <div id="tabConfig" class="panel" style="flex:1; display:none;">
-        <pre id="configText" class="codeview"></pre>
+        <div id="tabReport" style="flex:1; min-height:0; display:none; flex-direction:column;">
+          <pre id="reportText" class="codeview"></pre>
+        </div>
+
+        <div id="tabConfig" style="flex:1; min-height:0; display:none; flex-direction:column;">
+          <pre id="configText" class="codeview"></pre>
+        </div>
       </div>
     </section>
   </main>
 
-  <!-- APPLE SHEET MODAL FOR COLAB & KAGGLE -->
-  <div id="runnerModal" class="modal-bg" role="dialog" aria-modal="true" aria-label="Connect Cloud Notebook">
+  <!-- APPLE SHEET MODAL FOR ONE-TIME SETUP -->
+  <div id="runnerModal" class="modal-bg" role="dialog" aria-modal="true" aria-label="One-Time Cloud Setup">
     <div class="modal">
       <div class="modal-head">
-        <span>Connect Google Colab or Kaggle (Once)</span>
+        <span>One-Time Cloud Link (Colab or Kaggle)</span>
         <button id="btnCloseModal" class="btn icon-only" type="button" aria-label="Close">
           <svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>
       </div>
       <div class="modal-body">
         <div class="step-box">
-          <strong>1. Open a blank Google Colab or Kaggle notebook</strong>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <a class="btn green" href="https://colab.new" target="_blank" rel="noopener">New Google Colab</a>
-            <a class="btn" href="https://www.kaggle.com/code" target="_blank" rel="noopener">Open Kaggle</a>
+          <strong>Launch once — live terminal &amp; chip layout stream back here automatically</strong>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="btnCopyOpenColab" class="btn green" type="button" style="flex:1; padding:10px 14px;">Copy Setup &amp; Open Colab</button>
+            <button id="btnCopyOpenKaggle" class="btn primary" type="button" style="flex:1; padding:10px 14px;">Copy Setup &amp; Open Kaggle</button>
           </div>
-          <p class="hint">Sign in with your own Google or Kaggle account cleanly — blank Google Colab opens directly without third-party warnings.</p>
+          <p class="hint">Click either button above: it copies the setup line and opens your blank notebook (Ctrl+V &rarr; Run once). Kaggle users: toggle <em>Internet ON</em> in notebook settings.</p>
         </div>
 
         <div class="step-box">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <strong>2. Paste this one line in a cell and press Play</strong>
-            <button id="btnNewKey" class="btn" type="button" style="padding:4px 10px; font-size:11.5px;">Rotate Key</button>
+            <strong>Direct setup command</strong>
+            <button id="btnNewKey" class="btn" type="button" style="padding:3px 10px; font-size:11.5px;">Reset Link</button>
           </div>
           <div class="key-row">
             <input id="inConnectCmd" readonly value="Preparing runner command..." />
-            <button id="btnCopyCmd" class="btn primary" type="button" style="white-space:nowrap;">
+            <button id="btnCopyCmd" class="btn" type="button" style="white-space:nowrap;">
               <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
               Copy
             </button>
           </div>
-          <p class="hint">Pair once: every <strong>Run Synthesis</strong> click automatically runs OpenROAD in your notebook. Stage checkpoints persist 24h at Cloudflare Edge across 90-min Colab resets.</p>
         </div>
 
         <div class="step-box">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <strong style="font-size:12.5px;">Status: <span id="modalStatus">Waiting for notebook connection...</span></strong>
-            <button id="btnCopyResume" class="btn" type="button" style="padding:5px 11px; font-size:12px; display:none;">Copy Resume Key</button>
+            <strong style="font-size:12.5px;">Status: <span id="modalStatus">Waiting for notebook paste...</span></strong>
+            <button id="btnCopyResume" class="btn" type="button" style="padding:4px 10px; font-size:12px; display:none;">Copy Resume Key</button>
           </div>
         </div>
       </div>
@@ -477,6 +512,8 @@ let state = {
   runner: null,
   runnerOnline: false,
   pendingRun: false,
+  userChoseTab: false,
+  switchedToFinalLayout: false,
   zoom: 1,
   panX: 0,
   panY: 0,
@@ -515,12 +552,15 @@ function setScreen(name) {
   if (name === "results") updateConfigPreview();
 }
 
-function setResultTab(tab) {
+function setResultTab(tab, byUser = false) {
+  if (byUser) state.userChoseTab = true;
   document.querySelectorAll("[data-rtab]").forEach(b => b.classList.toggle("active", b.dataset.rtab === tab));
   document.getElementById("tabViewer").style.display = tab === "viewer" ? "flex" : "none";
-  document.getElementById("tabStages").style.display = tab === "stages" ? "flex" : "none";
+  document.getElementById("tabTerminal").style.display = tab === "terminal" ? "flex" : "none";
+  document.getElementById("tabStages").style.display = tab === "stages" ? "block" : "none";
   document.getElementById("tabReport").style.display = tab === "report" ? "flex" : "none";
   document.getElementById("tabConfig").style.display = tab === "config" ? "flex" : "none";
+  document.getElementById("viewerTools").style.display = tab === "viewer" ? "flex" : "none";
 }
 
 function updateConfigPreview() {
@@ -654,20 +694,31 @@ async function pollRunnerStatusOnce() {
       lbl.textContent = `${st.env_label || "Cloud"} Connected${hw}`;
       const detail = st.status_msg ? ` — ${st.status_msg}` : "";
       document.getElementById("modalStatus").textContent = `Connected to ${st.env_label || "Cloud"} (${st.cpus || "?"} CPUs, ${st.ram_gb || "?"} GB RAM)${detail}`;
+      document.getElementById("termHost").textContent = `runner@${(st.env_label || "cloud").toLowerCase().replace(/\s+/g, "-")} (${st.cpus || "?"}c) ~ % openroad-flow-scripts`;
+      document.getElementById("termStatus").textContent = st.status_msg || "Connected";
+      if (st.log_tail) {
+        const pre = document.getElementById("terminalOutput");
+        const atBottom = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 60;
+        if (pre.textContent !== st.log_tail) {
+          pre.textContent = st.log_tail;
+          if (atBottom) pre.scrollTop = pre.scrollHeight;
+        }
+      }
       if (state.liveJob && state.liveJob.status !== "completed" && st.status_msg && !state.liveJob.hasStageOutput) {
         document.getElementById("sourceBadge").textContent = `${st.env_label || "Cloud"}: ${st.status_msg}`;
       }
       if (state.pendingRun) {
         state.pendingRun = false;
         document.getElementById("runnerModal").classList.remove("open");
-        showToast("Notebook connected — starting synthesis");
+        showToast("Notebook connected — streaming live run");
         dispatchJobToRunner();
       }
     } else {
       dot.classList.remove("ok");
       lbl.textContent = "Connect Cloud";
+      document.getElementById("termStatus").textContent = "Disconnected — open Cloud setup to stream live terminal";
       if (!state.liveJob || state.liveJob.status === "completed") {
-        document.getElementById("modalStatus").textContent = "Waiting for notebook connection...";
+        document.getElementById("modalStatus").textContent = "Waiting for notebook paste...";
       }
     }
   } catch {}
@@ -692,8 +743,10 @@ async function dispatchJobToRunner() {
   const base = apiBase();
   const dl = document.getElementById("btnDownloadArtifacts");
   dl.style.display = "none";
+  state.userChoseTab = false;
+  state.switchedToFinalLayout = false;
   setScreen("results");
-  setResultTab("viewer");
+  setResultTab("terminal");
   document.getElementById("sourceBadge").textContent = "Dispatching to connected notebook...";
   try {
     const res = await fetch(`${base}/v1/jobs`, {
@@ -738,6 +791,10 @@ async function dispatchJobToRunner() {
             label: IMG_LABELS[fn] || fn.replace(".webp", ""),
             url: `${base}/v1/jobs/${encodeURIComponent(res.job_id)}/images/${encodeURIComponent(fn)}`,
           })));
+          if (!state.userChoseTab && !state.switchedToFinalLayout) {
+            state.switchedToFinalLayout = true;
+            setResultTab("viewer");
+          }
         }
         if (st.status === "completed") {
           clearInterval(jobPollTimer); jobPollTimer = null;
@@ -771,7 +828,14 @@ async function init() {
   await loadVerifiedSample();
   try { await ensureRunner(false); } catch {}
   await pollRunnerStatusOnce();
-  runnerPollTimer = setInterval(pollRunnerStatusOnce, 4000);
+  runnerPollTimer = setInterval(pollRunnerStatusOnce, 2000);
+}
+
+function copyCmdAndOpen(url, name) {
+  const cmd = document.getElementById("inConnectCmd").value;
+  navigator.clipboard?.writeText(cmd).catch(() => {});
+  showToast(`Setup copied! Paste (Ctrl+V) & Run in ${name}`);
+  window.open(url, "_blank", "noopener");
 }
 
 document.getElementById("inRtl").addEventListener("input", updateLineStats);
@@ -786,6 +850,15 @@ document.getElementById("btnCloseModal").addEventListener("click", () => {
   document.getElementById("runnerModal").classList.remove("open");
 });
 document.getElementById("btnViewSample").addEventListener("click", () => { loadVerifiedSample(); setScreen("results"); setResultTab("viewer"); });
+document.getElementById("btnCopyOpenColab").addEventListener("click", () => copyCmdAndOpen("https://colab.new", "Google Colab"));
+document.getElementById("btnCopyOpenKaggle").addEventListener("click", () => copyCmdAndOpen("https://www.kaggle.com/kernels/welcome", "Kaggle"));
+document.getElementById("inConnectCmd").addEventListener("click", function () { this.select(); });
+document.getElementById("btnTheater").addEventListener("click", () => {
+  document.getElementById("workspaceCard").classList.toggle("theater");
+});
+document.getElementById("viewportBox").addEventListener("dblclick", () => {
+  state.zoom = 1; state.panX = 0; state.panY = 0; applyImageTransform();
+});
 
 document.getElementById("btnCopyCmd").addEventListener("click", () => {
   navigator.clipboard?.writeText(document.getElementById("inConnectCmd").value);
@@ -820,7 +893,7 @@ document.getElementById("presetSel").addEventListener("change", (e) => {
 });
 
 document.getElementById("viewSelect").addEventListener("change", (e) => setImageUrl(e.target.value));
-document.querySelectorAll("[data-rtab]").forEach(btn => btn.addEventListener("click", () => setResultTab(btn.dataset.rtab)));
+document.querySelectorAll("[data-rtab]").forEach(btn => btn.addEventListener("click", () => setResultTab(btn.dataset.rtab, true)));
 
 const vp = document.getElementById("viewportBox");
 let dragging = false, lx = 0, ly = 0;
@@ -854,7 +927,9 @@ window.addEventListener("keydown", (e) => {
     runOrOpenConnect();
   } else if (e.key === "Escape") {
     const mod = document.getElementById("runnerModal");
+    const wc = document.getElementById("workspaceCard");
     if (mod.classList.contains("open")) mod.classList.remove("open");
+    else if (wc.classList.contains("theater")) wc.classList.remove("theater");
     else if (document.body.classList.contains("screen-results")) setScreen("code");
   }
 });

@@ -75,6 +75,7 @@ export default {
           cpus: Number(body.cpus || hbPrev?.cpus || 0),
           ram_gb: Number(body.ram_gb || hbPrev?.ram_gb || 0),
           status_msg: body.status_msg ? String(body.status_msg).slice(0, 120) : (hbPrev?.status_msg || null),
+          log_tail: typeof body.log_tail === "string" && body.log_tail.length ? body.log_tail.slice(-16000) : (hbPrev?.log_tail || ""),
           last_seen: Date.now(),
         };
         await env.ORSTUDIO_KV.put(`runner_hb:${runnerId}`, JSON.stringify(hbNext), { expirationTtl: 86400 });
@@ -119,6 +120,7 @@ export default {
           cpus: hb?.cpus || runner.cpus || 0,
           ram_gb: hb?.ram_gb || runner.ram_gb || 0,
           status_msg: hb?.status_msg || runner.status_msg || null,
+          log_tail: hb?.log_tail || "",
           last_seen: lastSeen,
         });
       }

@@ -8,6 +8,7 @@ Connect once in a blank Google Colab (https://colab.new) or Kaggle notebook:
 from __future__ import annotations
 
 import base64
+import collections
 import json
 import os
 import shutil
@@ -22,6 +23,49 @@ from pathlib import Path
 DEFAULT_API_BASE = "https://openroad-omnistudio.dileep12072024.workers.dev"
 UA = {"User-Agent": "OpenROAD-OmniStudio-Runner/1.0"}
 _RUNNER_STATUS = {"msg": "Connecting..."}
+_LOG_LOCK = threading.Lock()
+_LOG_LINES: collections.deque[str] = collections.deque(maxlen=220)
+_LOG_DIRTY = {"flag": False}
+
+
+def _append_log(line: str) -> None:
+    clean = line.rstrip("\r\n")
+    if not clean:
+        return
+    with _LOG_LOCK:
+        _LOG_LINES.append(clean)
+        _LOG_DIRTY["flag"] = True
+
+
+def _get_log_tail() -> str:
+    with _LOG_LOCK:
+        _LOG_DIRTY["flag"] = False
+        return "\n".join(_LOG_LINES)[-16000:]
+
+
+def log(msg: str) -> None:
+    print(msg, flush=True)
+    for ln in msg.splitlines():
+        _append_log(ln)
+
+
+def run_streaming(cmd: list[str], timeout: int = 900) -> tuple[int, str]:
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+    collected: list[str] = []
+    assert proc.stdout is not None
+    deadline = time.monotonic() + timeout
+    for line in proc.stdout:
+        print(line, end="", flush=True)
+        _append_log(line)
+        collected.append(line)
+        if len(collected) > 400:
+            collected = collected[-300:]
+        if time.monotonic() > deadline:
+            proc.kill()
+            proc.wait()
+            raise subprocess.TimeoutExpired(cmd, timeout)
+    rc = proc.wait()
+    return rc, "".join(collected)
 
 
 def detect_env() -> tuple[str, Path, bool]:
@@ -48,28 +92,34 @@ def get_hw_summary() -> tuple[int, float]:
 
 def ensure_orfs_and_pkg(orfs_root: Path) -> None:
     if not (orfs_root / "rootfs/OpenROAD-flow-scripts/flow/Makefile").exists():
-        print("[setup] Installing isolated OpenROAD-flow-scripts toolchain (first run only)...", flush=True)
-        subprocess.run(
-            ["bash", "-c", "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq skopeo umoci bubblewrap zstd >/dev/null"],
-            check=True,
+        log("[setup] Installing isolated OpenROAD-flow-scripts toolchain (first run only)...")
+        rc, _ = run_streaming(
+            ["bash", "-c", "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq skopeo umoci bubblewrap zstd"],
+            timeout=600,
         )
+        if rc != 0:
+            raise RuntimeError(f"apt-get install failed with exit {rc}")
         orfs_root.mkdir(parents=True, exist_ok=True)
-        subprocess.run(
+        rc, _ = run_streaming(
             [
                 "bash",
                 "-c",
                 f"skopeo copy --override-os linux --override-arch amd64 docker://openroad/orfs:latest oci:{orfs_root}/oci:latest && umoci unpack --rootless --image {orfs_root}/oci:latest {orfs_root} && rm -rf {orfs_root}/oci",
             ],
-            check=True,
+            timeout=900,
         )
+        if rc != 0:
+            raise RuntimeError(f"ORFS container unpack failed with exit {rc}")
     try:
         import orstudio  # noqa: F401
     except ImportError:
-        print("[setup] Installing orstudio runtime helper...", flush=True)
-        subprocess.run(
+        log("[setup] Installing orstudio runtime helper...")
+        rc, _ = run_streaming(
             [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/dileep12072024-sudo/OpenROAD-OmniStudio.git"],
-            check=True,
+            timeout=300,
         )
+        if rc != 0:
+            raise RuntimeError(f"pip install failed with exit {rc}")
 
 
 def req_json(url: str, payload: dict | None = None, token: str | None = None) -> dict:
@@ -108,27 +158,26 @@ def run_job(base: str, job_payload: dict, work_root: Path, orfs_root: Path, env_
         out.write_text(content, encoding="utf-8")
 
     if job_payload.get("has_checkpoint"):
-        print(f"[job {job_id}] Restoring saved stage checkpoint...", flush=True)
+        log(f"[job {job_id}] Restoring saved stage checkpoint...")
         req_ck = urllib.request.Request(f"{base}/v1/jobs/{job_id}/checkpoint.tar.gz", headers=UA)
         with urllib.request.urlopen(req_ck, timeout=60) as rc:
             restore_checkpoint_tar(workdir, base64.b64encode(rc.read()).decode("ascii"))
 
-    print(f"[job {job_id}] Starting {spec_obj.design_name} on {spec_obj.platform.value}...", flush=True)
+    log(f"[job {job_id}] Starting {spec_obj.design_name} on {spec_obj.platform.value}...")
     rootfs = orfs_root / "rootfs"
     use_net_ns = _bwrap_supports_unshare_net()
     all_stages = list(FlowStage)
 
     for idx, st in enumerate(all_stages, 1):
         if st.value in done_stages:
-            print(f"  [{idx}/6] {st.value}: already completed in checkpoint", flush=True)
+            log(f"  [{idx}/6] {st.value}: restored from checkpoint")
             continue
         _RUNNER_STATUS["msg"] = f"Running {st.value} ({idx}/6)..."
-        print(f"  [{idx}/6] Running {st.value}...", flush=True)
+        log(f"  [{idx}/6] Running {st.value}...")
         cmd = build_bwrap_orfs_command(rootfs, workdir, make_target=st.value, unshare_net=use_net_ns)
-        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=900)
-        if proc.returncode != 0:
-            err_tail = proc.stdout[-1200:]
-            print(err_tail, flush=True)
+        rc, tail_out = run_streaming(cmd, timeout=900)
+        if rc != 0:
+            err_tail = tail_out[-1200:]
             req_json(
                 f"{base}/v1/jobs/{job_id}/progress",
                 {"current_stage": f"failed:{st.value}", "error": err_tail},
@@ -170,7 +219,7 @@ def run_job(base: str, job_payload: dict, work_root: Path, orfs_root: Path, env_
         },
         token=upload_token,
     )
-    print(f"[job {job_id}] Completed! Layout renders, timing reports & GDSII sent to browser.", flush=True)
+    log(f"[job {job_id}] Completed! Layout renders, timing reports & GDSII sent to browser.")
     shutil.rmtree(workdir, ignore_errors=True)
 
 
@@ -190,12 +239,18 @@ def main() -> None:
     cpus, ram_gb = get_hw_summary()
     orfs_root = Path("/opt/orfs_bundle")
 
-    print(f"[runner] Connected ({env_label} · {cpus} CPU · {ram_gb} GB RAM) -> {base}", flush=True)
+    log(f"[runner] Connected ({env_label} · {cpus} CPU · {ram_gb} GB RAM) -> {base}")
 
     stop_hb = threading.Event()
 
     def heartbeat_loop() -> None:
-        while not stop_hb.wait(10.0):
+        last_sent = 0.0
+        while not stop_hb.wait(1.5):
+            now = time.monotonic()
+            dirty = _LOG_DIRTY["flag"]
+            if not dirty and (now - last_sent) < 6.0:
+                continue
+            last_sent = now
             try:
                 req_json(
                     f"{base}/v1/runners/{runner_id}/poll",
@@ -204,6 +259,7 @@ def main() -> None:
                         "cpus": cpus,
                         "ram_gb": ram_gb,
                         "status_msg": _RUNNER_STATUS["msg"],
+                        "log_tail": _get_log_tail(),
                         "heartbeat_only": True,
                     },
                     token=runner_token,
@@ -216,7 +272,13 @@ def main() -> None:
     try:
         first_res = req_json(
             f"{base}/v1/runners/{runner_id}/poll",
-            {"env_label": env_label, "cpus": cpus, "ram_gb": ram_gb, "status_msg": _RUNNER_STATUS["msg"]},
+            {
+                "env_label": env_label,
+                "cpus": cpus,
+                "ram_gb": ram_gb,
+                "status_msg": _RUNNER_STATUS["msg"],
+                "log_tail": _get_log_tail(),
+            },
             token=runner_token,
         )
         if first_res.get("has_job") and first_res.get("job"):
@@ -233,7 +295,7 @@ def main() -> None:
     try:
         ensure_orfs_and_pkg(orfs_root)
         _RUNNER_STATUS["msg"] = "Ready — listening for runs"
-        print("[runner] Ready — listening for runs from your browser (keep this cell running)", flush=True)
+        log("[runner] Ready — listening for runs from your browser (keep this cell running)")
 
         if queued_job is not None:
             run_job(base, queued_job, work_root, orfs_root, env_label)
@@ -246,7 +308,13 @@ def main() -> None:
             try:
                 res = req_json(
                     f"{base}/v1/runners/{runner_id}/poll",
-                    {"env_label": env_label, "cpus": cpus, "ram_gb": ram_gb, "status_msg": _RUNNER_STATUS["msg"]},
+                    {
+                        "env_label": env_label,
+                        "cpus": cpus,
+                        "ram_gb": ram_gb,
+                        "status_msg": _RUNNER_STATUS["msg"],
+                        "log_tail": _get_log_tail(),
+                    },
                     token=runner_token,
                 )
                 if res.get("has_job") and res.get("job"):
@@ -258,9 +326,9 @@ def main() -> None:
                 if exc.code == 401:
                     print("[runner] Unauthorized runner key.", file=sys.stderr)
                     sys.exit(1)
-                print(f"[runner] HTTP {exc.code}; retrying...", flush=True)
+                log(f"[runner] HTTP {exc.code}; retrying...")
             except Exception as exc:
-                print(f"[runner] Poll notice: {exc}", flush=True)
+                log(f"[runner] Poll notice: {exc}")
             if once and time.monotonic() >= wait_deadline:
                 break
             time.sleep(2.5)
