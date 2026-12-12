@@ -47,7 +47,7 @@ def create_app(mount_mcp: bool = True, auth_token: str | None = None) -> Starlet
 
     @asynccontextmanager
     async def lifespan(_: Starlette):
-        if hasattr(mcp_srv, "session_manager"):
+        if mount_mcp and mcp_http_app is not None and hasattr(mcp_srv, "session_manager"):
             async with mcp_srv.session_manager.run():
                 yield
         else:
