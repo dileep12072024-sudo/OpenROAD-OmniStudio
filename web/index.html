@@ -163,6 +163,7 @@
           <button class="btn run" id="btnRunFlow" type="button">&#9654; Run RTL-to-GDS</button>
           <button class="btn primary" id="btnGenBundle" type="button">Export ORFS Bundle</button>
           <button class="btn" id="btnDiagnose" type="button">AI Diagnose QoR</button>
+          <button class="btn" id="btnColabJob" type="button">Colab Job Token</button>
         </div>
 
         <details>
@@ -453,6 +454,26 @@ document.getElementById("btnDiagnose").addEventListener("click", async () => {
   }
   appState.rightTab = "audit";
   appState.lastAudit = res;
+  updateBundleConsole();
+});
+
+document.getElementById("btnColabJob").addEventListener("click", async () => {
+  const spec = getSpec();
+  const base = document.getElementById("inEndpoint").value.trim().replace(/\/$/, "") || (appState.backendOnline ? location.origin : "");
+  appState.rightTab = "audit";
+  if (!base) {
+    appState.lastAudit = {
+      note: "Running standalone in Edge mode. Start `orstudio serve --port 8780` or expose via Cloudflare Tunnel to issue live one-use Colab job tokens.",
+      notebook_path: "colab/openroad_colab_runner.ipynb"
+    };
+    updateBundleConsole();
+    return;
+  }
+  const headers = { "Content-Type": "application/json" };
+  const tok = document.getElementById("inToken").value.trim();
+  if (tok) headers["Authorization"] = `Bearer ${tok}`;
+  const res = await fetch(`${base}/v1/jobs`, { method: "POST", headers, body: JSON.stringify({ spec, ttl_seconds: 900 }) }).then(r => r.json());
+  appState.lastAudit = { colab_runner_notebook: "colab/openroad_colab_runner.ipynb", ...res };
   updateBundleConsole();
 });
 

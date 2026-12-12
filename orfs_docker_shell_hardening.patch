@@ -1,8 +1,25 @@
+diff --git a/flow/scripts/variables.mk b/flow/scripts/variables.mk
+index 52a063d..6260f49 100644
+--- a/flow/scripts/variables.mk
++++ b/flow/scripts/variables.mk
+@@ -19,10 +19,10 @@ export SCRIPTS_DIR   ?= $(FLOW_HOME)/scripts
+ PUBLIC=nangate45 sky130hd sky130hs asap7 ihp-sg13g2 gf180 gt2n
+ 
+ ifeq ($(origin PLATFORM), undefined)
+-  $(error PLATFORM variable not set.)
++  $(error PLATFORM variable not set. Checked DESIGN_CONFIG='$(DESIGN_CONFIG)' with WORK_HOME='$(WORK_HOME)'. Set export PLATFORM=... in DESIGN_CONFIG or pass PLATFORM=<name> on the make command line.)
+ endif
+ ifeq ($(origin DESIGN_NAME), undefined)
+-  $(error DESIGN_NAME variable not set.)
++  $(error DESIGN_NAME variable not set. Checked DESIGN_CONFIG='$(DESIGN_CONFIG)' with WORK_HOME='$(WORK_HOME)'.)
+ endif
+ 
+ ifneq ($(PLATFORM_DIR),)
 diff --git a/flow/util/docker_shell b/flow/util/docker_shell
-index ec735e0..e3e85d7 100755
+index ec735e0..1d359ac 100755
 --- a/flow/util/docker_shell
 +++ b/flow/util/docker_shell
-@@ -1,17 +1,19 @@
+@@ -1,17 +1,22 @@
  #!/usr/bin/env bash
 -set -ex
 +set -euo pipefail
@@ -23,6 +40,9 @@ index ec735e0..e3e85d7 100755
 +#   --user              Map host UID/GID into the container via entrypoint.sh
 +#   -p, --port SPEC     Forward a port, e.g. --port 127.0.0.1:8265:8265 (repeatable)
 +#   --pids-limit N      Container PID limit: -1 = unlimited (default: 512)
++#   --cpus N            Container CPU limit (default: 2)
++#   --memory SIZE       Container memory limit (default: 4g)
++#   --read-only-base    Mount container root filesystem read-only with bounded /tmp
 +#   --network-host      Use --network host instead of isolated --network none
 +#   --x11               Forward host X11 socket/auth (auto-enabled for gui_* targets)
 +#   --dry-run           Print the commands without executing them
@@ -30,7 +50,7 @@ index ec735e0..e3e85d7 100755
  
  #
  # Method to use docker CLI to determine if we're using docker or podman
-@@ -19,23 +21,26 @@ set -ex
+@@ -19,23 +24,29 @@ set -ex
  # Sets container_engine global variable with either "docker" or "podman"
  #
  get_container_engine () {
@@ -52,6 +72,9 @@ index ec735e0..e3e85d7 100755
  DEFAULT_IMAGE="openroad/orfs:latest"
 -PIDS_LIMIT=-1
 +PIDS_LIMIT=512
++CPUS_LIMIT="2"
++MEMORY_LIMIT="4g"
++READ_ONLY_BASE=false
  FLOW_DIR="/OpenROAD-flow-scripts/flow"
  USE_USER=false
  DRY_RUN=false
@@ -60,7 +83,7 @@ index ec735e0..e3e85d7 100755
  PORTS=()
  IMAGE=""
  CMD_ARGS=()
-@@ -47,15 +52,17 @@ usage() {
+@@ -47,15 +58,20 @@ usage() {
  
  while [[ $# -gt 0 ]]; do
      case "$1" in
@@ -73,13 +96,16 @@ index ec735e0..e3e85d7 100755
 -        --)           shift; CMD_ARGS=("$@"); break ;;
 -        -*)           echo "Unknown option: $1" >&2; exit 1 ;;
 -        *)            CMD_ARGS=("$@"); break ;;
-+        -i|--image)     IMAGE="$2"; shift 2 ;;
-+        --user)         USE_USER=true; shift ;;
-+        -p|--port)      PORTS+=("$2"); shift 2 ;;
-+        --pids-limit)   PIDS_LIMIT="$2"; shift 2 ;;
-+        --network-host) NETWORK_HOST=true; shift ;;
-+        --x11)          ENABLE_X11=true; shift ;;
-+        --dry-run)      DRY_RUN=true; shift ;;
++        -i|--image)       IMAGE="$2"; shift 2 ;;
++        --user)           USE_USER=true; shift ;;
++        -p|--port)        PORTS+=("$2"); shift 2 ;;
++        --pids-limit)     PIDS_LIMIT="$2"; shift 2 ;;
++        --cpus)           CPUS_LIMIT="$2"; shift 2 ;;
++        --memory)         MEMORY_LIMIT="$2"; shift 2 ;;
++        --read-only-base) READ_ONLY_BASE=true; shift ;;
++        --network-host)   NETWORK_HOST=true; shift ;;
++        --x11)            ENABLE_X11=true; shift ;;
++        --dry-run)        DRY_RUN=true; shift ;;
 +        -h|--help)      usage ;;
 +        --)             shift; CMD_ARGS=("$@"); break ;;
 +        -*)             echo "Unknown option: $1" >&2; exit 1 ;;
@@ -87,7 +113,7 @@ index ec735e0..e3e85d7 100755
      esac
  done
  
-@@ -79,32 +86,77 @@ if [[ -n "${KLAYOUT_CMD:-}" ]]; then
+@@ -79,32 +95,77 @@ if [[ -n "${KLAYOUT_CMD:-}" ]]; then
      KLAYOUT_ENV=(-e "KLAYOUT_CMD=$KLAYOUT_CMD")
  fi
  
@@ -182,7 +208,7 @@ index ec735e0..e3e85d7 100755
  fi
  
  PORT_ARGS=()
-@@ -112,40 +164,33 @@ for port in "${PORTS[@]}"; do
+@@ -112,40 +173,41 @@ for port in "${PORTS[@]}"; do
      PORT_ARGS+=(-p "$port")
  done
  
@@ -190,7 +216,11 @@ index ec735e0..e3e85d7 100755
 -[[ ${#CMD_ARGS[@]} -gt 0 ]] && CMD_STR="${CMD_ARGS[*]}"
 -
 -ENV_SH_CMD='if [ -f ../env.sh ]; then . ../env.sh; fi;'
--
++ROOTFS_ARGS=()
++if $READ_ONLY_BASE; then
++    ROOTFS_ARGS=(--read-only --tmpfs /tmp:rw,noexec,nosuid,size=512m)
++fi
+ 
 -# Build the command once; dry-run prints it, otherwise run it.
 +# Build container command using safe positional forwarding (no $CMD_STR shell interpolation)
  DOCKER_CMD=(
@@ -203,6 +233,9 @@ index ec735e0..e3e85d7 100755
 -    $user_env $user_args
 -    -e LIBGL_ALWAYS_SOFTWARE=1
 -    -e QT_X11_NO_MITSHM=1
++    --cpus "$CPUS_LIMIT"
++    --memory "$MEMORY_LIMIT"
++    "${ROOTFS_ARGS[@]}"
 +    "${USER_ARGS[@]}"
      -e XDG_RUNTIME_DIR=/tmp/xdg-run
 -    -e "DISPLAY=${DISPLAY:-:0}"

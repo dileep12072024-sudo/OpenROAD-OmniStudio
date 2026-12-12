@@ -16,7 +16,9 @@ from starlette.responses import HTMLResponse, JSONResponse
 from starlette.routing import Mount, Route, WebSocketRoute
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
+from .jobs import JobManager
 from .mcp_server import create_mcp_server
+from .models import DesignSpec
 
 
 def _check_bearer(headers: Any, expected_token: str | None) -> bool:
@@ -32,6 +34,7 @@ def _check_bearer(headers: Any, expected_token: str | None) -> bool:
 
 def create_app(mount_mcp: bool = True, auth_token: str | None = None) -> Starlette:
     mcp_srv, registry = create_mcp_server()
+    jobs = JobManager()
     token = auth_token if auth_token is not None else os.environ.get("ORSTUDIO_TOKEN")
     web_index = Path(__file__).resolve().parent.parent / "web" / "index.html"
 
@@ -90,6 +93,37 @@ def create_app(mount_mcp: bool = True, auth_token: str | None = None) -> Starlet
         except WebSocketDisconnect:
             pass
 
+    async def create_colab_job(request: Request) -> JSONResponse:
+        if not _check_bearer(request.headers, token):
+            return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+        try:
+            body = await request.json()
+            spec = DesignSpec.model_validate(body.get("spec") if isinstance(body, dict) and "spec" in body else body)
+        except Exception as exc:
+            return JSONResponse({"ok": False, "error": "invalid_spec", "summary": str(exc)}, status_code=400)
+        ttl = int(body.get("ttl_seconds", 900)) if isinstance(body, dict) else 900
+        return JSONResponse(jobs.create_job(spec, ttl_seconds=ttl))
+
+    async def claim_colab_job(request: Request) -> JSONResponse:
+        auth = request.headers.get("authorization") or ""
+        tok = auth[7:].strip() if auth.lower().startswith("bearer ") else (request.headers.get("x-job-token") or "")
+        code, payload = jobs.claim_job(request.path_params["job_id"], tok)
+        return JSONResponse(payload, status_code=code)
+
+    async def report_colab_job(request: Request) -> JSONResponse:
+        auth = request.headers.get("authorization") or ""
+        tok = auth[7:].strip() if auth.lower().startswith("bearer ") else (request.headers.get("x-job-token") or "")
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        code, payload = jobs.submit_report(request.path_params["job_id"], tok, body if isinstance(body, dict) else {})
+        return JSONResponse(payload, status_code=code)
+
+    async def get_colab_job(request: Request) -> JSONResponse:
+        code, payload = jobs.get_public_status(request.path_params["job_id"])
+        return JSONResponse(payload, status_code=code)
+
     routes: list[Route | WebSocketRoute | Mount] = [
         Route("/", studio_ui, methods=["GET"]),
         Route("/studio", studio_ui, methods=["GET"]),
@@ -97,6 +131,10 @@ def create_app(mount_mcp: bool = True, auth_token: str | None = None) -> Starlet
         Route("/v1/capabilities", capabilities, methods=["GET"]),
         Route("/v1/tools/openai", openai_tools, methods=["GET"]),
         Route("/v1/tools/{tool_name}", call_tool, methods=["POST"]),
+        Route("/v1/jobs", create_colab_job, methods=["POST"]),
+        Route("/v1/jobs/{job_id}/claim", claim_colab_job, methods=["POST"]),
+        Route("/v1/jobs/{job_id}/report", report_colab_job, methods=["POST"]),
+        Route("/v1/jobs/{job_id}", get_colab_job, methods=["GET"]),
         WebSocketRoute("/v1/ws", ws_endpoint),
     ]
     if mcp_http_app is not None:

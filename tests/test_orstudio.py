@@ -109,6 +109,51 @@ class TestOpenROADOmniStudio(unittest.TestCase):
         self.assertTrue(diff["ok"])
         self.assertAlmostEqual(diff["deltas"]["wns_ns"], 2.0, places=3)
 
+    def test_one_use_colab_job_tokens_and_signed_manifest(self) -> None:
+        from orstudio.manifest import verify_signed_manifest
+
+        app = create_app(mount_mcp=False, auth_token="studio-admin-secret")
+        with TestClient(app, base_url="http://127.0.0.1:8780") as client:
+            created = client.post(
+                "/v1/jobs",
+                headers={"Authorization": "Bearer studio-admin-secret"},
+                json={"spec": {"design_name": "alu_32", "platform": "nangate45"}, "ttl_seconds": 300},
+            )
+            self.assertEqual(created.status_code, 200)
+            cjson = created.json()
+            jid, jtok = cjson["job_id"], cjson["job_token"]
+
+            # Claim once -> succeeds and mints upload_token
+            claimed = client.post(f"/v1/jobs/{jid}/claim", headers={"Authorization": f"Bearer {jtok}"})
+            self.assertEqual(claimed.status_code, 200)
+            utok = claimed.json()["upload_token"]
+
+            # Replay same claim token -> rejected (one-use lock)
+            replay = client.post(f"/v1/jobs/{jid}/claim", headers={"Authorization": f"Bearer {jtok}"})
+            self.assertEqual(replay.status_code, 401)
+
+            # Submit report -> returns signed manifest and revokes upload token
+            rep = client.post(
+                f"/v1/jobs/{jid}/report",
+                headers={"Authorization": f"Bearer {utok}"},
+                json={"runner_kind": "user_colab", "metrics": {"wns_ns": 1.25}},
+            )
+            self.assertEqual(rep.status_code, 200)
+            manifest = rep.json()["manifest"]
+            self.assertIn("hmac_sha256", manifest)
+            self.assertEqual(manifest["manifest"]["design_name"], "alu_32")
+
+            # Replay upload token -> rejected (revoked)
+            rep2 = client.post(
+                f"/v1/jobs/{jid}/report",
+                headers={"Authorization": f"Bearer {utok}"},
+                json={"metrics": {"wns_ns": 9.9}},
+            )
+            self.assertEqual(rep2.status_code, 401)
+
+            # Tamper detection on manifest helper
+            self.assertFalse(verify_signed_manifest(manifest, "wrong-key"))
+
 
 if __name__ == "__main__":
     unittest.main()
