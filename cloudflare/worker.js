@@ -302,10 +302,11 @@ export default {
           }, kResp.status >= 400 && kResp.status < 500 ? kResp.status : 502);
         }
 
+        const refParts = typeof kJson?.ref === "string" && kJson.ref.includes("/") ? kJson.ref.split("/") : null;
         return json({
           ok: true,
           slug: fullSlug,
-          slug_name: slugName,
+          slug_name: refParts ? refParts[1] : slugName,
           ref: kJson?.ref || fullSlug,
           url: kJson?.url || `https://www.kaggle.com/code/${fullSlug}`,
           versionNumber: kJson?.versionNumber || null,

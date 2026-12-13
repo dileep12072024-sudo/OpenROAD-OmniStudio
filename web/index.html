@@ -81,7 +81,7 @@
   /* Apple App Store Floating Liquid-Drop Segmented & Tab Bars */
   .seg {
     position: relative; display: inline-flex; padding: 3px; border-radius: 9999px; background: var(--seg-bg); gap: 2px;
-    user-select: none; -webkit-user-select: none; touch-action: pan-y; cursor: grab;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; cursor: grab;
   }
   .seg.is-dragging, .tab-row.is-dragging { cursor: grabbing; }
   .seg button {
@@ -114,7 +114,7 @@
     box-shadow: 0 6px 20px rgba(0, 113, 227, 0.26), 0 0 0 1px rgba(0, 113, 227, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.85);
   }
   .tab-row {
-    user-select: none; -webkit-user-select: none; touch-action: pan-y; cursor: grab;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; cursor: grab;
   }
   .tab-row button { cursor: inherit; }
 
@@ -815,6 +815,8 @@ let state = {
   liveJob: null,
   runner: null,
   runnerOnline: false,
+  watchRunner: null,
+  watchRunnerOnline: false,
   kaggleCreds: null,
   pendingRun: false,
   liveBuildOpen: true,
@@ -1491,6 +1493,27 @@ async function ensureRunner(forceNew = false) {
   return res;
 }
 
+function applyActiveRunnerLog(st, envFallback = "Cloud") {
+  const detail = st.status_msg ? ` — ${st.status_msg}` : "";
+  document.getElementById("modalStatus").textContent = `Connected to ${st.env_label || envFallback} (${st.cpus || "?"} CPUs, ${st.ram_gb || "?"} GB RAM)${detail}`;
+  document.getElementById("termHost").textContent = `runner@${(st.env_label || envFallback).toLowerCase().replace(/\s+/g, "-")} (${st.cpus || "?"}c) ~ % openroad-flow-scripts`;
+  document.getElementById("termStatus").textContent = st.status_msg || "Connected";
+  document.getElementById("miniTermStatus").textContent = st.status_msg || "Connected";
+  if (st.log_tail) {
+    ["terminalOutput", "miniTermOut"].forEach(id => {
+      const pre = document.getElementById(id);
+      const atBottom = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 60;
+      if (pre.textContent !== st.log_tail) {
+        pre.textContent = st.log_tail;
+        if (atBottom) pre.scrollTop = pre.scrollHeight;
+      }
+    });
+  }
+  if (state.liveJob && state.liveJob.status !== "completed" && st.status_msg && !state.liveJob.hasStageOutput) {
+    document.getElementById("sourceBadge").textContent = `${st.env_label || envFallback}: ${st.status_msg}`;
+  }
+}
+
 async function pollRunnerStatusOnce() {
   if (!state.runner?.runner_id) return;
   try {
@@ -1500,39 +1523,45 @@ async function pollRunnerStatusOnce() {
       return;
     }
     const st = await r.json();
-    if (!st.ok) return;
-    state.runnerOnline = Boolean(st.online);
-    updateRunnerPillUi(st);
-    if (state.runnerOnline) {
-      if (kaggleStatusTimer) { clearInterval(kaggleStatusTimer); kaggleStatusTimer = null; }
-      const detail = st.status_msg ? ` — ${st.status_msg}` : "";
-      document.getElementById("modalStatus").textContent = `Connected to ${st.env_label || "Cloud"} (${st.cpus || "?"} CPUs, ${st.ram_gb || "?"} GB RAM)${detail}`;
-      document.getElementById("termHost").textContent = `runner@${(st.env_label || "cloud").toLowerCase().replace(/\s+/g, "-")} (${st.cpus || "?"}c) ~ % openroad-flow-scripts`;
-      document.getElementById("termStatus").textContent = st.status_msg || "Connected";
-      document.getElementById("miniTermStatus").textContent = st.status_msg || "Connected";
-      if (st.log_tail) {
-        ["terminalOutput", "miniTermOut"].forEach(id => {
-          const pre = document.getElementById(id);
-          const atBottom = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 60;
-          if (pre.textContent !== st.log_tail) {
-            pre.textContent = st.log_tail;
-            if (atBottom) pre.scrollTop = pre.scrollHeight;
+    if (st.ok) {
+      state.runnerOnline = Boolean(st.online);
+      updateRunnerPillUi(st);
+      if (state.runnerOnline) {
+        stopKaggleTimers();
+        applyActiveRunnerLog(st, "Google Colab");
+        if (state.pendingRun) {
+          state.pendingRun = false;
+          document.getElementById("runnerModal").classList.remove("open");
+          showToast("Notebook connected — streaming live run");
+          dispatchJobToRunner();
+        }
+        if (!state.watchRunner?.runner_id) return;
+      }
+    }
+
+    if (state.watchRunner?.runner_id && state.liveJob?.status !== "completed") {
+      const wr = await fetch(`${apiBase()}/v1/runners/${encodeURIComponent(state.watchRunner.runner_id)}`);
+      if (wr.ok) {
+        const wst = await wr.json();
+        if (wst.ok) {
+          state.watchRunnerOnline = Boolean(wst.online);
+          if (state.watchRunnerOnline || wst.log_tail) {
+            stopKaggleTimers();
+            if (!state.runnerOnline) {
+              document.getElementById("runnerDot").classList.add("ok");
+              document.getElementById("runnerLabel").textContent = `${wst.env_label || "Kaggle"} Connected · ${wst.cpus || 4}c`;
+            }
+            applyActiveRunnerLog(wst, "Kaggle");
           }
-        });
+          if (state.watchRunnerOnline || wst.log_tail) return;
+        }
       }
-      if (state.liveJob && state.liveJob.status !== "completed" && st.status_msg && !state.liveJob.hasStageOutput) {
-        document.getElementById("sourceBadge").textContent = `${st.env_label || "Cloud"}: ${st.status_msg}`;
-      }
-      if (state.pendingRun) {
-        state.pendingRun = false;
-        document.getElementById("runnerModal").classList.remove("open");
-        showToast("Notebook connected — streaming live run");
-        dispatchJobToRunner();
-      }
-    } else {
+    }
+
+    if (!state.runnerOnline && !state.watchRunnerOnline) {
       document.getElementById("termStatus").textContent = state.kaggleCreds
         ? `Ready — Kaggle Auto (@${state.kaggleCreds.username}) launches automatically on Run`
-        : "Disconnected — open Cloud setup to link Kaggle or Colab";
+        : "Disconnected — open Cloud setup to link Colab or Kaggle";
       document.getElementById("miniTermStatus").textContent = state.kaggleCreds ? "Kaggle Ready" : "Idle";
       if (!state.liveJob || state.liveJob.status === "completed") {
         document.getElementById("modalStatus").textContent = state.kaggleCreds
@@ -1629,7 +1658,7 @@ function startKaggleStatusPolling(username, key, slugName, kernelUrl) {
     });
   };
   kaggleTickTimer = setInterval(() => {
-    if (state.runnerOnline) { stopKaggleTimers(); return; }
+    if (state.runnerOnline || state.watchRunnerOnline || state.liveJob?.status === "completed") { stopKaggleTimers(); return; }
     const sec = Math.floor((Date.now() - startedAt) / 1000);
     const lbl = document.getElementById("kaggleQueueLbl");
     if (lastKernelState === "queued" || lastKernelState === "") {
@@ -1643,7 +1672,7 @@ function startKaggleStatusPolling(username, key, slugName, kernelUrl) {
   }, 1000);
 
   kaggleStatusTimer = setInterval(async () => {
-    if (state.runnerOnline) { stopKaggleTimers(); return; }
+    if (state.runnerOnline || state.watchRunnerOnline || state.liveJob?.status === "completed") { stopKaggleTimers(); return; }
     try {
       const st = await fetch(`${base}/v1/kaggle/status`, {
         method: "POST",
@@ -1658,7 +1687,9 @@ function startKaggleStatusPolling(username, key, slugName, kernelUrl) {
         document.getElementById("miniTermStatus").textContent = `Kaggle: ${ks}`;
         document.getElementById("sourceBadge").textContent = `Kaggle VM: ${ks}`;
       }
-      if (ks === "error" || ks === "cancel" || (ks === "complete" && !state.runnerOnline)) {
+      if (ks === "error" || ks === "cancel" || (ks === "complete" && !state.watchRunnerOnline)) {
+        await pollRunnerStatusOnce();
+        if (state.watchRunnerOnline || state.liveJob?.status === "completed") { stopKaggleTimers(); return; }
         stopKaggleTimers();
         if (jobPollTimer) { clearInterval(jobPollTimer); jobPollTimer = null; }
         const hint = st.failure_message || `Kernel ended (${ks}) before connecting. Check if Internet / phone verification is enabled at ${st.url || kernelUrl}`;
@@ -1696,6 +1727,8 @@ async function dispatchJobToRunner() {
     try {
       const isoRunner = await fetch(`${base}/v1/runners`, { method: "POST" }).then(r => r.json());
       if (!isoRunner.ok) throw new Error(isoRunner.error || "Failed to allocate isolated Kaggle runner");
+      state.watchRunner = isoRunner;
+      state.watchRunnerOnline = false;
       const jobRes = await fetch(`${base}/v1/jobs`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1923,6 +1956,7 @@ async function init() {
 
 async function openConnectModal(forPendingRun = false) {
   state.pendingRun = forPendingRun;
+  setModalTab(state.kaggleCreds ? "kaggle" : "colab");
   document.getElementById("runnerModal").classList.add("open");
   requestAnimationFrame(() => glideLiquidDrop("modalSeg"));
   try {
