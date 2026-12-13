@@ -225,7 +225,7 @@
     display: inline-flex; align-items: center; gap: 6px;
     font-size: 12px; font-weight: 500; color: var(--ok); background: var(--surface-2);
     border: 1px solid var(--border); padding: 4px 11px; border-radius: 9999px;
-    white-space: nowrap; max-width: 300px; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; max-width: 360px; overflow: hidden; text-overflow: ellipsis;
   }
   .status-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex-shrink: 0; }
 
@@ -422,7 +422,7 @@
         Install App
       </button>
       <button id="btnSavedRuns" class="btn" type="button" title="Local run history (capped at 10 runs — save older runs to device)">
-        Runs (<span id="runsCountLbl">0</span>/10)
+        <span>Runs (<span id="runsCountLbl">0</span>/10)</span>
       </button>
       <button id="btnAboutPhysics" class="btn" type="button" title="Architecture & 2nm Silicon Physics Notes">
         2nm &amp; Arch
