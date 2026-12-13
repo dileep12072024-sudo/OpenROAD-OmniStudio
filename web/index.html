@@ -81,13 +81,15 @@
   /* Apple App Store Floating Liquid-Drop Segmented & Tab Bars */
   .seg {
     position: relative; display: inline-flex; padding: 3px; border-radius: 9999px; background: var(--seg-bg); gap: 2px;
+    user-select: none; -webkit-user-select: none; touch-action: pan-y; cursor: grab;
   }
+  .seg.is-dragging, .tab-row.is-dragging { cursor: grabbing; }
   .seg button {
     position: relative; z-index: 2;
     display: inline-flex; align-items: center; gap: 6px;
     border: none; background: transparent; color: var(--muted);
     font-size: 13px; font-weight: 500; letter-spacing: -0.01em;
-    padding: 5px 15px; border-radius: 9999px; cursor: pointer;
+    padding: 5px 15px; border-radius: 9999px; cursor: inherit;
     transition: color 0.24s var(--ease);
   }
   .seg button.active {
@@ -98,7 +100,7 @@
     border-radius: 9999px; pointer-events: none; z-index: 1;
     background: var(--surface);
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14), 0 0 0 0.5px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.65);
-    transition: left 0.44s cubic-bezier(0.22, 1.32, 0.36, 1), width 0.44s cubic-bezier(0.22, 1.32, 0.36, 1), transform 0.20s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: left 0.44s cubic-bezier(0.22, 1.32, 0.36, 1), width 0.44s cubic-bezier(0.22, 1.32, 0.36, 1), transform 0.20s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.20s ease;
     transform-origin: center center;
   }
   body.dark .liquid-drop {
@@ -106,6 +108,15 @@
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45), 0 0 0 0.5px rgba(255, 255, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   }
   .liquid-drop.stretching { transform: scaleX(1.13) scaleY(0.89); }
+  .liquid-drop.dragging {
+    transition: width 0.14s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    transform: scaleX(1.08) scaleY(1.06);
+    box-shadow: 0 6px 20px rgba(0, 113, 227, 0.26), 0 0 0 1px rgba(0, 113, 227, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+  .tab-row {
+    user-select: none; -webkit-user-select: none; touch-action: pan-y; cursor: grab;
+  }
+  .tab-row button { cursor: inherit; }
 
   .actions { display: flex; align-items: center; gap: 9px; }
   .btn, a.btn {
@@ -911,6 +922,85 @@ function syncAllLiquidDrops() {
   glideLiquidDrop("topSeg");
   glideLiquidDrop("resultsTabRow");
   glideLiquidDrop("modalSeg");
+}
+
+function bindDraggableLiquidBar(containerId) {
+  const box = document.getElementById(containerId);
+  if (!box || box.dataset.dragBound === "1") return;
+  box.dataset.dragBound = "1";
+  let suppressClick = false;
+  box.addEventListener("click", (e) => {
+    if (suppressClick && e.isTrusted) {
+      e.preventDefault();
+      e.stopPropagation();
+      suppressClick = false;
+    }
+  }, true);
+
+  box.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    const drop = box.querySelector(":scope > .liquid-drop");
+    const btns = Array.from(box.querySelectorAll(":scope > button"));
+    if (!drop || btns.length < 2) return;
+    const active = box.querySelector(":scope > button.active") || btns[0];
+    const startX = e.clientX;
+    const startLeft = parseFloat(drop.style.left) || active.offsetLeft;
+    let curW = parseFloat(drop.style.width) || active.offsetWidth;
+    const minLeft = btns[0].offsetLeft;
+    const trackRight = btns[btns.length - 1].offsetLeft + btns[btns.length - 1].offsetWidth;
+    let dragging = false;
+    let hovered = active;
+
+    if (box.setPointerCapture) {
+      try { box.setPointerCapture(e.pointerId); } catch {}
+    }
+
+    const onMove = (ev) => {
+      const dx = ev.clientX - startX;
+      if (!dragging && Math.abs(dx) < 5) return;
+      if (!dragging) {
+        dragging = true;
+        drop.classList.remove("stretching");
+        drop.classList.add("dragging");
+        box.classList.add("is-dragging");
+      }
+      const rawLeft = startLeft + dx;
+      const center = rawLeft + curW / 2;
+      let best = btns[0];
+      let bestDist = Infinity;
+      btns.forEach(b => {
+        const bc = b.offsetLeft + b.offsetWidth / 2;
+        const d = Math.abs(center - bc);
+        if (d < bestDist) { bestDist = d; best = b; }
+      });
+      curW = best.offsetWidth;
+      const clampedLeft = Math.max(minLeft, Math.min(trackRight - curW, rawLeft));
+      drop.style.left = `${clampedLeft}px`;
+      drop.style.width = `${curW}px`;
+      if (best !== hovered) {
+        hovered = best;
+        btns.forEach(b => b.classList.toggle("active", b === best));
+        SoundFX.click();
+      }
+    };
+
+    const finish = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", finish);
+      if (!dragging) return;
+      drop.classList.remove("dragging");
+      box.classList.remove("is-dragging");
+      suppressClick = true;
+      setTimeout(() => { suppressClick = false; }, 120);
+      if (hovered) hovered.click();
+      else glideLiquidDrop(box);
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", finish);
+  });
 }
 
 function setScreen(name) {
@@ -1819,7 +1909,12 @@ async function init() {
     if (r.ok) state.backendOnline = true;
   } catch {}
   await loadVerifiedSample("exynos2600_npu_tile");
-  requestAnimationFrame(syncAllLiquidDrops);
+  requestAnimationFrame(() => {
+    syncAllLiquidDrops();
+    bindDraggableLiquidBar("topSeg");
+    bindDraggableLiquidBar("resultsTabRow");
+    bindDraggableLiquidBar("modalSeg");
+  });
   window.addEventListener("resize", syncAllLiquidDrops);
   try { await ensureRunner(false); } catch {}
   await pollRunnerStatusOnce();
