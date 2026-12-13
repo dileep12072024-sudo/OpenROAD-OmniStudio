@@ -234,9 +234,46 @@
   .viewport-wrap img {
     width: 100%; height: 100%; object-fit: contain; transform-origin: center center;
     pointer-events: none; user-select: none;
-    transition: transform 0.18s var(--ease);
+    transition: transform 0.24s var(--ease), opacity 0.22s ease;
   }
   .viewport-wrap.dragging img { transition: none; }
+  @keyframes vpGlideNext {
+    0% { opacity: 0.25; transform: translateX(36px) scale(0.975); filter: blur(2px); }
+    100% { opacity: 1; transform: translateX(0) scale(1); filter: blur(0); }
+  }
+  @keyframes vpGlidePrev {
+    0% { opacity: 0.25; transform: translateX(-36px) scale(0.975); filter: blur(2px); }
+    100% { opacity: 1; transform: translateX(0) scale(1); filter: blur(0); }
+  }
+  .viewport-wrap img.glide-next { animation: vpGlideNext 0.34s var(--ease); }
+  .viewport-wrap img.glide-prev { animation: vpGlidePrev 0.34s var(--ease); }
+  .vp-dots {
+    position: absolute; right: 14px; bottom: 14px; z-index: 5;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 11px; border-radius: 9999px;
+    background: rgba(20, 20, 24, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  }
+  .vp-dot {
+    width: 7px; height: 7px; border-radius: 50%; border: none; padding: 0;
+    background: rgba(255, 255, 255, 0.35); cursor: pointer;
+    transition: transform 0.2s var(--ease), background 0.2s var(--ease), width 0.2s var(--ease);
+  }
+  .vp-dot:hover { background: rgba(255, 255, 255, 0.75); transform: scale(1.25); }
+  .vp-dot.active { width: 18px; border-radius: 9999px; background: #38bdf8; }
+  @keyframes tabGlideIn {
+    from { opacity: 0; transform: translateY(8px) scale(0.995); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .tab-glide-in { animation: tabGlideIn 0.24s var(--ease); }
+  .history-list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow: auto; }
+  .history-item {
+    border: 1px solid var(--border); background: var(--surface-2); border-radius: 11px; padding: 11px 13px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    transition: transform 0.18s var(--ease), border-color 0.18s ease;
+  }
+  .history-item:hover { transform: translateY(-1px); border-color: var(--accent); }
   .vp-hud {
     position: absolute; left: 14px; bottom: 14px; z-index: 5;
     display: inline-flex; align-items: center; gap: 10px;
@@ -370,6 +407,9 @@
         <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="14" rx="2"></rect><path d="M12 7v6"></path><polyline points="9 10 12 13 15 10"></polyline><line x1="8" y1="21" x2="16" y2="21"></line></svg>
         Install App
       </button>
+      <button id="btnSavedRuns" class="btn" type="button" title="Local run history (capped at 10 runs — save older runs to device)">
+        Runs (<span id="runsCountLbl">0</span>/10)
+      </button>
       <button id="btnAboutPhysics" class="btn" type="button" title="Architecture & 2nm Silicon Physics Notes">
         2nm &amp; Arch
       </button>
@@ -477,7 +517,13 @@
 
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
             <div id="viewerTools" class="viewer-tools">
+              <button id="btnPrevLayer" class="btn icon-only" type="button" title="Previous Layout (Left Arrow)" aria-label="Previous Layout">
+                <svg class="ico" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+              </button>
               <select id="viewSelect" style="width:auto; padding:5px 10px; font-size:12.5px;" aria-label="OpenROAD Layer"></select>
+              <button id="btnNextLayer" class="btn icon-only" type="button" title="Next Layout (Right Arrow)" aria-label="Next Layout">
+                <svg class="ico" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </button>
               <button id="btnZoomOut" class="btn icon-only" type="button" title="Zoom Out" aria-label="Zoom Out">
                 <svg class="ico" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
               </button>
@@ -510,6 +556,7 @@
               <span>&middot;</span>
               <span id="vpLayerLbl">Full Chip (All Layers)</span>
             </div>
+            <div id="vpDots" class="vp-dots" aria-label="Layout Layer Stepper"></div>
           </div>
 
           <aside id="liveBuildDrawer" class="build-drawer">
@@ -680,6 +727,27 @@
     </div>
   </div>
 
+  <!-- APPLE SHEET MODAL: CAPPED 10-RUN HISTORY & DEVICE EXPORT -->
+  <div id="historyModal" class="modal-bg" role="dialog" aria-modal="true" aria-label="Saved Runs">
+    <div class="modal" style="max-width:620px;">
+      <div class="modal-head">
+        <span>Saved Builds in App (<span id="modalRunsCount">0</span>/10 Max)</span>
+        <button id="btnCloseHistory" class="btn icon-only" type="button" aria-label="Close">
+          <svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="step-box" style="flex-direction:row; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+          <p class="hint" style="max-width:380px;">
+            App retains at most <strong>10 runs</strong> locally so browser storage stays fast. Save builds to your device to keep them forever across fresh cloud notebooks.
+          </p>
+          <button id="btnSaveCurrentDevice" class="btn primary" type="button">Save Current to Device</button>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast">Copied to clipboard</div>
 
 <script>
@@ -816,11 +884,22 @@ function setScreen(name) {
 function setResultTab(tab, byUser = false) {
   if (byUser) state.userChoseTab = true;
   document.querySelectorAll("[data-rtab]").forEach(b => b.classList.toggle("active", b.dataset.rtab === tab));
-  document.getElementById("tabViewer").style.display = tab === "viewer" ? "flex" : "none";
-  document.getElementById("tabTerminal").style.display = tab === "terminal" ? "flex" : "none";
-  document.getElementById("tabStages").style.display = tab === "stages" ? "block" : "none";
-  document.getElementById("tabReport").style.display = tab === "report" ? "flex" : "none";
-  document.getElementById("tabConfig").style.display = tab === "config" ? "flex" : "none";
+  const map = {
+    viewer: ["tabViewer", "flex"],
+    terminal: ["tabTerminal", "flex"],
+    stages: ["tabStages", "block"],
+    report: ["tabReport", "flex"],
+    config: ["tabConfig", "flex"],
+  };
+  Object.entries(map).forEach(([k, [elId, disp]]) => {
+    const el = document.getElementById(elId);
+    el.style.display = tab === k ? disp : "none";
+    if (tab === k) {
+      el.classList.remove("tab-glide-in");
+      void el.offsetWidth;
+      el.classList.add("tab-glide-in");
+    }
+  });
   document.getElementById("viewerTools").style.display = tab === "viewer" ? "flex" : "none";
 }
 
@@ -1029,14 +1108,34 @@ function applyImageTransform() {
   if (zLbl) zLbl.textContent = `${Math.round(state.zoom * 100)}%${(state.zoom === 1 && state.panX === 0 && state.panY === 0) ? " Fit" : ""}`;
 }
 
-function setImageUrl(url, label = null) {
+function setImageUrl(url, label = null, glideDir = 0) {
   state.zoom = 1; state.panX = 0; state.panY = 0;
-  document.getElementById("orImg").src = url;
+  const img = document.getElementById("orImg");
+  img.classList.remove("glide-next", "glide-prev");
+  void img.offsetWidth;
+  if (glideDir > 0) img.classList.add("glide-next");
+  else if (glideDir < 0) img.classList.add("glide-prev");
+  img.src = url;
   document.getElementById("btnOpenImgRaw").href = url;
   if (label && document.getElementById("vpLayerLbl")) {
     document.getElementById("vpLayerLbl").textContent = label;
   }
+  const sel = document.getElementById("viewSelect");
+  if (sel && sel.value !== url) sel.value = url;
+  document.querySelectorAll("#vpDots .vp-dot").forEach((d, idx) => {
+    d.classList.toggle("active", idx === (sel ? sel.selectedIndex : 0));
+  });
   applyImageTransform();
+}
+
+function stepLayerGlide(delta) {
+  const sel = document.getElementById("viewSelect");
+  if (!sel || !sel.options.length) return;
+  const cur = Math.max(0, sel.selectedIndex);
+  const next = (cur + delta + sel.options.length) % sel.options.length;
+  sel.selectedIndex = next;
+  SoundFX.click();
+  setImageUrl(sel.options[next].value, sel.options[next].textContent, delta >= 0 ? 1 : -1);
 }
 
 function populateViews(items) {
@@ -1046,14 +1145,31 @@ function populateViews(items) {
     return af - bf;
   });
   const sel = document.getElementById("viewSelect");
+  const prevUrl = sel.value;
   sel.innerHTML = "";
-  ordered.forEach(it => {
+  const dots = document.getElementById("vpDots");
+  if (dots) dots.innerHTML = "";
+  ordered.forEach((it, idx) => {
     const opt = document.createElement("option");
     opt.value = it.url;
     opt.textContent = it.label;
     sel.appendChild(opt);
+    if (dots) {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "vp-dot";
+      dot.title = it.label;
+      dot.setAttribute("aria-label", it.label);
+      dot.addEventListener("click", () => {
+        const cur = sel.selectedIndex;
+        SoundFX.click();
+        setImageUrl(it.url, it.label, idx >= cur ? 1 : -1);
+      });
+      dots.appendChild(dot);
+    }
   });
-  if (ordered.length) setImageUrl(ordered[0].url, ordered[0].label);
+  const matched = ordered.find(i => i.url === prevUrl) || ordered[0];
+  if (matched) setImageUrl(matched.url, matched.label, 0);
 }
 
 async function selectReportFile(name) {
@@ -1325,11 +1441,22 @@ function startJobPolling(jobId) {
       if (st.status === "completed") {
         clearInterval(jobPollTimer); jobPollTimer = null;
         SoundFX.done();
-        if (st.has_artifact_zip && state.liveJob) {
-          state.liveJob.artifactUrl = `${base}/v1/jobs/${encodeURIComponent(jobId)}/artifact.zip`;
+        const dlUrl = st.has_artifact_zip ? `${base}/v1/jobs/${encodeURIComponent(jobId)}/artifact.zip` : null;
+        if (dlUrl && state.liveJob) {
+          state.liveJob.artifactUrl = dlUrl;
           document.getElementById("dlLabel").textContent = "Executed GDSII (.zip)";
         }
-        showToast("OpenROAD run completed");
+        saveRunToHistory({
+          jobId,
+          spec: getSpec(),
+          metrics: st.result?.metrics || {},
+          stages: st.result?.stages || [],
+          imageNames: st.image_names || [],
+          artifactUrl: dlUrl,
+          resumeKey: state.liveJob?.resume_token ? `${jobId}.resume.${state.liveJob.resume_token}` : "",
+          savedAt: new Date().toISOString(),
+        });
+        showToast("OpenROAD run completed & archived (max 10 in app)");
       }
     } catch {}
   }, 2500);
@@ -1437,6 +1564,7 @@ async function dispatchJobToRunner() {
       document.getElementById("btnCopyResume").style.display = "inline-flex";
       startJobPolling(jobRes.job_id);
 
+      const freshSlug = `orstudio-${jobRes.job_id.slice(0, 8)}`;
       const kRes = await fetch(`${base}/v1/kaggle/launch`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1445,17 +1573,18 @@ async function dispatchJobToRunner() {
           key: state.kaggleCreds.key,
           runner_id: state.runner.runner_id,
           runner_token: state.runner.runner_token,
+          slug: freshSlug,
         }),
       }).then(r => r.json());
       if (!kRes.ok) {
         throw new Error(kRes.error || `Kaggle launch failed (${kRes.status || "error"})`);
       }
-      const bootMsg = `[kaggle] Pushed ${kRes.slug} (v${kRes.versionNumber || "latest"}) -> ${kRes.url}\n[kaggle] Tracking Kaggle VM boot status...\n`;
+      const bootMsg = `[kaggle] Fresh notebook ${kRes.slug} (avoids same-slug queue; D1 checkpoint ready) -> ${kRes.url}\n[kaggle] Tracking Kaggle VM boot status...\n`;
       document.getElementById("terminalOutput").textContent += bootMsg;
       document.getElementById("miniTermOut").textContent += bootMsg;
-      document.getElementById("sourceBadge").textContent = "Kaggle VM pushed — checking status...";
-      startKaggleStatusPolling(state.kaggleCreds.username, state.kaggleCreds.key, kRes.slug_name || "openroad-omnistudio-worker", kRes.url);
-      showToast("Kaggle VM launched — watching Live Build");
+      document.getElementById("sourceBadge").textContent = `Kaggle fresh VM (${freshSlug})...`;
+      startKaggleStatusPolling(state.kaggleCreds.username, state.kaggleCreds.key, kRes.slug_name || freshSlug, kRes.url);
+      showToast("Fresh Kaggle notebook launched — watching Live Build");
     } catch (err) {
       const msg = err?.message || "Kaggle launch failed";
       const errMsg = `\n[error] ${msg}\nTip: Verify Kaggle username/API key and ensure phone verification is enabled for Internet-connected Kaggle runs.\n`;
@@ -1515,10 +1644,107 @@ function updateSfxUi() {
     : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>';
 }
 
+const MAX_APP_RUNS = 10;
+const RUNS_HISTORY_KEY = "orstudio_runs_v1";
+
+function loadRunHistory() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(RUNS_HISTORY_KEY) || "[]");
+    return Array.isArray(arr) ? arr.slice(0, MAX_APP_RUNS) : [];
+  } catch { return []; }
+}
+
+function updateRunHistoryBadge() {
+  const n = loadRunHistory().length;
+  const c1 = document.getElementById("runsCountLbl");
+  const c2 = document.getElementById("modalRunsCount");
+  if (c1) c1.textContent = String(n);
+  if (c2) c2.textContent = String(n);
+}
+
+function saveRunToHistory(entry) {
+  const items = loadRunHistory().filter(r => r.jobId !== entry.jobId);
+  items.unshift(entry);
+  const capped = items.slice(0, MAX_APP_RUNS);
+  try { localStorage.setItem(RUNS_HISTORY_KEY, JSON.stringify(capped)); } catch {}
+  updateRunHistoryBadge();
+}
+
+async function saveJsonToDevice(filename, obj) {
+  const content = JSON.stringify(obj, null, 2);
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: filename,
+        types: [{ description: "OpenROAD-OmniStudio Snapshot", accept: { "application/json": [".json"] } }],
+      });
+      const w = await handle.createWritable();
+      await w.write(content);
+      await w.close();
+      showToast(`Saved ${filename} to device`);
+      return;
+    } catch (err) {
+      if (err?.name === "AbortError") return;
+    }
+  }
+  const blob = new Blob([content], { type: "application/json" });
+  const u = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = u; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 2000);
+  showToast(`Downloaded ${filename}`);
+}
+
+function renderHistoryModal() {
+  const items = loadRunHistory();
+  updateRunHistoryBadge();
+  const list = document.getElementById("historyList");
+  if (!list) return;
+  if (!items.length) {
+    list.innerHTML = `<div class="hint" style="padding:18px; text-align:center;">No cloud runs archived yet. Completed Colab or Kaggle runs save here automatically (capped at 10) or use <strong>Save Current to Device</strong>.</div>`;
+    return;
+  }
+  list.innerHTML = items.map((r, idx) => `
+    <div class="history-item">
+      <div style="min-width:0;">
+        <div style="font-weight:600; font-size:13px;">${r.spec?.design_name || "design"} <span class="hint">@ ${r.spec?.platform || ""}</span></div>
+        <div class="hint" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">WNS ${r.metrics?.wns_ns ?? "--"}ns · ${r.metrics?.stdcells ?? "--"} cells · ${r.metrics?.drc_violations ?? 0} DRC</div>
+      </div>
+      <div style="display:flex; gap:6px; flex-shrink:0;">
+        <button class="btn" type="button" data-hact="load" data-hidx="${idx}" style="padding:4px 10px; font-size:11.5px;">Restore</button>
+        <button class="btn primary" type="button" data-hact="save" data-hidx="${idx}" style="padding:4px 10px; font-size:11.5px;">Save Device</button>
+      </div>
+    </div>
+  `).join("");
+  list.querySelectorAll("[data-hact]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SoundFX.click();
+      const it = items[Number(btn.dataset.hidx)];
+      if (!it) return;
+      if (btn.dataset.hact === "load") {
+        if (it.spec) applyDesignSpec(it.spec);
+        applyMetrics(it.metrics || {}, `Restored Run (${it.spec?.design_name} @ ${it.spec?.platform})`, it.stages || []);
+        if (Array.isArray(it.imageNames) && it.imageNames.length) {
+          populateViews(it.imageNames.map(fn => ({
+            label: IMG_LABELS[fn] || fn.replace(".webp", ""),
+            url: `${apiBase()}/v1/jobs/${encodeURIComponent(it.jobId)}/images/${encodeURIComponent(fn)}`,
+          })));
+        }
+        document.getElementById("historyModal").classList.remove("open");
+        setScreen("results"); setResultTab("viewer");
+      } else {
+        saveJsonToDevice(`${it.spec?.design_name || "run"}_${it.jobId || "snapshot"}.orstudio.json`, it);
+      }
+    });
+  });
+}
+
 async function init() {
   loadKaggleCreds();
   updateRunnerPillUi();
   updateSfxUi();
+  updateRunHistoryBadge();
   const initPreset = PRESETS.exynos2600_npu_tile;
   document.getElementById("presetSel").value = "exynos2600_npu_tile";
   applyDesignSpec({
@@ -1745,10 +1971,30 @@ document.getElementById("presetSel").addEventListener("change", (e) => {
   }
 });
 
+document.getElementById("btnPrevLayer").addEventListener("click", () => stepLayerGlide(-1));
+document.getElementById("btnNextLayer").addEventListener("click", () => stepLayerGlide(1));
+document.getElementById("btnSavedRuns").addEventListener("click", () => {
+  SoundFX.click();
+  renderHistoryModal();
+  document.getElementById("historyModal").classList.add("open");
+});
+document.getElementById("btnCloseHistory").addEventListener("click", () => {
+  SoundFX.click();
+  document.getElementById("historyModal").classList.remove("open");
+});
+document.getElementById("historyModal").addEventListener("click", (e) => {
+  if (e.target.id === "historyModal") document.getElementById("historyModal").classList.remove("open");
+});
+document.getElementById("btnSaveCurrentDevice").addEventListener("click", () => {
+  SoundFX.click();
+  const s = getSpec();
+  saveJsonToDevice(`${s.design_name}.orstudio.json`, { ...s, exported_at: new Date().toISOString() });
+});
+
 document.getElementById("viewSelect").addEventListener("change", (e) => {
   SoundFX.click();
   const lbl = e.target.options[e.target.selectedIndex]?.textContent || "OpenROAD Layer";
-  setImageUrl(e.target.value, lbl);
+  setImageUrl(e.target.value, lbl, 1);
 });
 document.querySelectorAll("[data-rtab]").forEach(btn => btn.addEventListener("click", () => { SoundFX.click(); setResultTab(btn.dataset.rtab, true); }));
 
@@ -1783,11 +2029,17 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "F9" || ((e.ctrlKey || e.metaKey) && e.key === "Enter")) {
     e.preventDefault();
     runOrOpenConnect();
+  } else if (e.key === "ArrowRight" && document.body.classList.contains("screen-results") && document.getElementById("tabViewer").style.display !== "none") {
+    stepLayerGlide(1);
+  } else if (e.key === "ArrowLeft" && document.body.classList.contains("screen-results") && document.getElementById("tabViewer").style.display !== "none") {
+    stepLayerGlide(-1);
   } else if (e.key === "Escape") {
+    const hm = document.getElementById("historyModal");
     const ab = document.getElementById("aboutModal");
     const mod = document.getElementById("runnerModal");
     const wc = document.getElementById("workspaceCard");
-    if (ab.classList.contains("open")) ab.classList.remove("open");
+    if (hm.classList.contains("open")) hm.classList.remove("open");
+    else if (ab.classList.contains("open")) ab.classList.remove("open");
     else if (mod.classList.contains("open")) mod.classList.remove("open");
     else if (wc.classList.contains("theater")) wc.classList.remove("theater");
     else if (document.body.classList.contains("screen-results")) setScreen("code");
