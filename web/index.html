@@ -78,21 +78,34 @@
     box-shadow: 0 2px 6px rgba(0, 113, 227, 0.32);
   }
 
-  /* Apple Segmented Control */
+  /* Apple App Store Floating Liquid-Drop Segmented & Tab Bars */
   .seg {
-    display: inline-flex; padding: 3px; border-radius: 9px; background: var(--seg-bg); gap: 2px;
+    position: relative; display: inline-flex; padding: 3px; border-radius: 9999px; background: var(--seg-bg); gap: 2px;
   }
   .seg button {
+    position: relative; z-index: 2;
     display: inline-flex; align-items: center; gap: 6px;
     border: none; background: transparent; color: var(--muted);
     font-size: 13px; font-weight: 500; letter-spacing: -0.01em;
-    padding: 5px 15px; border-radius: 7px; cursor: pointer;
-    transition: all 0.2s var(--ease);
+    padding: 5px 15px; border-radius: 9999px; cursor: pointer;
+    transition: color 0.24s var(--ease);
   }
   .seg button.active {
-    background: var(--surface); color: var(--text); font-weight: 600;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+    background: transparent; color: var(--text); font-weight: 600;
   }
+  .liquid-drop {
+    position: absolute; top: 3px; left: 3px; height: calc(100% - 6px);
+    border-radius: 9999px; pointer-events: none; z-index: 1;
+    background: var(--surface);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14), 0 0 0 0.5px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    transition: left 0.44s cubic-bezier(0.22, 1.32, 0.36, 1), width 0.44s cubic-bezier(0.22, 1.32, 0.36, 1), transform 0.20s cubic-bezier(0.22, 1, 0.36, 1);
+    transform-origin: center center;
+  }
+  body.dark .liquid-drop {
+    background: rgba(52, 54, 64, 0.96);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45), 0 0 0 0.5px rgba(255, 255, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+  .liquid-drop.stretching { transform: scaleX(1.13) scaleY(0.89); }
 
   .actions { display: flex; align-items: center; gap: 9px; }
   .btn, a.btn {
@@ -198,15 +211,15 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums;
   }
 
-  .tab-row { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--seg-bg); gap: 2px; }
+  .tab-row { position: relative; display: inline-flex; padding: 3px; border-radius: 9999px; background: var(--seg-bg); gap: 2px; }
   .tab-row button {
+    position: relative; z-index: 2;
     border: none; background: transparent; color: var(--muted);
-    padding: 5px 11px; border-radius: 7px; font-size: 12.5px; font-weight: 500; cursor: pointer;
-    transition: all 0.2s var(--ease); white-space: nowrap;
+    padding: 5px 12px; border-radius: 9999px; font-size: 12.5px; font-weight: 500; cursor: pointer;
+    transition: color 0.24s var(--ease); white-space: nowrap;
   }
   .tab-row button.active {
-    background: var(--surface); color: var(--text); font-weight: 600;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    background: transparent; color: var(--text); font-weight: 600;
   }
   .status-badge {
     display: inline-flex; align-items: center; gap: 6px;
@@ -391,7 +404,8 @@
       <span>OpenROAD-OmniStudio</span>
     </div>
 
-    <div class="seg" role="tablist">
+    <div id="topSeg" class="seg" role="tablist">
+      <span class="liquid-drop" aria-hidden="true"></span>
       <button id="navCode" class="active" type="button">
         <svg class="ico" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
         Code
@@ -403,7 +417,7 @@
     </div>
 
     <div class="actions">
-      <button id="btnInstallApp" class="btn" type="button" style="display:none;" title="Install OpenROAD-OmniStudio as a standalone browser app">
+      <button id="btnInstallApp" class="btn" type="button" title="Install OpenROAD-OmniStudio as a standalone browser app">
         <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="14" rx="2"></rect><path d="M12 7v6"></path><polyline points="9 10 12 13 15 10"></polyline><line x1="8" y1="21" x2="16" y2="21"></line></svg>
         Install App
       </button>
@@ -505,7 +519,8 @@
       <div id="workspaceCard" class="panel workspace-card">
         <div class="workspace-head">
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-            <div class="tab-row">
+            <div id="resultsTabRow" class="tab-row">
+              <span class="liquid-drop" aria-hidden="true"></span>
               <button class="active" data-rtab="viewer" type="button">Layout</button>
               <button data-rtab="terminal" type="button">Live Terminal</button>
               <button data-rtab="stages" type="button">Stages</button>
@@ -631,9 +646,10 @@
         </button>
       </div>
       <div class="modal-body">
-        <div class="seg" style="align-self:stretch; justify-content:center;">
-          <button id="mTabKaggle" class="active" type="button" style="flex:1; justify-content:center;">Kaggle Auto (Zero-Tab)</button>
-          <button id="mTabColab" type="button" style="flex:1; justify-content:center;">Google Colab (1-Line Cell)</button>
+        <div id="modalSeg" class="seg" style="align-self:stretch; justify-content:center;">
+          <span class="liquid-drop" aria-hidden="true"></span>
+          <button id="mTabKaggle" class="active" type="button" style="flex:1; justify-content:center;">Kaggle Auto (Isolated)</button>
+          <button id="mTabColab" type="button" style="flex:1; justify-content:center;">Google Colab (Instant Zero-Queue)</button>
         </div>
 
         <div id="mPaneKaggle" style="display:flex; flex-direction:column; gap:12px;">
@@ -873,17 +889,46 @@ function updateLineStats() {
   document.getElementById("lineStats").textContent = `${lines} lines`;
 }
 
+function glideLiquidDrop(containerSel) {
+  const box = typeof containerSel === "string" ? document.getElementById(containerSel) : containerSel;
+  if (!box) return;
+  const drop = box.querySelector(":scope > .liquid-drop");
+  const active = box.querySelector("button.active");
+  if (!drop || !active || !active.offsetWidth) return;
+  const nextLeft = active.offsetLeft;
+  const nextW = active.offsetWidth;
+  if (drop.dataset.init === "1") {
+    drop.classList.add("stretching");
+    clearTimeout(drop._st);
+    drop._st = setTimeout(() => drop.classList.remove("stretching"), 210);
+  }
+  drop.style.left = `${nextLeft}px`;
+  drop.style.width = `${nextW}px`;
+  drop.dataset.init = "1";
+}
+
+function syncAllLiquidDrops() {
+  glideLiquidDrop("topSeg");
+  glideLiquidDrop("resultsTabRow");
+  glideLiquidDrop("modalSeg");
+}
+
 function setScreen(name) {
   document.body.classList.remove("screen-code", "screen-results");
   document.body.classList.add(`screen-${name}`);
   document.getElementById("navCode").classList.toggle("active", name === "code");
   document.getElementById("navResults").classList.toggle("active", name === "results");
-  if (name === "results") updateConfigPreview();
+  glideLiquidDrop("topSeg");
+  if (name === "results") {
+    updateConfigPreview();
+    requestAnimationFrame(() => glideLiquidDrop("resultsTabRow"));
+  }
 }
 
 function setResultTab(tab, byUser = false) {
   if (byUser) state.userChoseTab = true;
   document.querySelectorAll("[data-rtab]").forEach(b => b.classList.toggle("active", b.dataset.rtab === tab));
+  glideLiquidDrop("resultsTabRow");
   const map = {
     viewer: ["tabViewer", "flex"],
     terminal: ["tabTerminal", "flex"],
@@ -1290,6 +1335,7 @@ function setModalTab(which) {
   document.getElementById("mTabColab").classList.toggle("active", !isKaggle);
   document.getElementById("mPaneKaggle").style.display = isKaggle ? "flex" : "none";
   document.getElementById("mPaneColab").style.display = isKaggle ? "none" : "flex";
+  glideLiquidDrop("modalSeg");
 }
 
 function updateRunnerPillUi(st = null) {
@@ -1327,9 +1373,16 @@ async function ensureRunner(forceNew = false) {
       return state.runner;
     }
     try {
+      const tabSaved = JSON.parse(sessionStorage.getItem(RUNNER_STORAGE_KEY) || "null");
+      if (tabSaved && tabSaved.runner_id && tabSaved.runner_token) {
+        state.runner = tabSaved;
+        updateRunnerCommand();
+        return tabSaved;
+      }
       const saved = JSON.parse(localStorage.getItem(RUNNER_STORAGE_KEY) || "null");
       if (saved && saved.runner_id && saved.runner_token) {
         state.runner = saved;
+        try { sessionStorage.setItem(RUNNER_STORAGE_KEY, JSON.stringify(saved)); } catch {}
         updateRunnerCommand();
         return saved;
       }
@@ -1340,7 +1393,10 @@ async function ensureRunner(forceNew = false) {
   if (!res.ok) throw new Error(res.error || "Failed to register runner");
   state.runner = res;
   state.runnerOnline = false;
-  try { localStorage.setItem(RUNNER_STORAGE_KEY, JSON.stringify(res)); } catch {}
+  try {
+    sessionStorage.setItem(RUNNER_STORAGE_KEY, JSON.stringify(res));
+    localStorage.setItem(RUNNER_STORAGE_KEY, JSON.stringify(res));
+  } catch {}
   updateRunnerCommand();
   return res;
 }
@@ -1548,14 +1604,16 @@ async function dispatchJobToRunner() {
     document.getElementById("termStatus").textContent = "Launching headless Kaggle VM...";
     document.getElementById("miniTermStatus").textContent = "Booting Kaggle VM";
     try {
+      const isoRunner = await fetch(`${base}/v1/runners`, { method: "POST" }).then(r => r.json());
+      if (!isoRunner.ok) throw new Error(isoRunner.error || "Failed to allocate isolated Kaggle runner");
       const jobRes = await fetch(`${base}/v1/jobs`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           spec: getSpec(),
           ttl_seconds: 86400,
-          runner_id: state.runner.runner_id,
-          runner_token: state.runner.runner_token,
+          runner_id: isoRunner.runner_id,
+          runner_token: isoRunner.runner_token,
           replace_queue: true,
         }),
       }).then(r => r.json());
@@ -1571,20 +1629,20 @@ async function dispatchJobToRunner() {
         body: JSON.stringify({
           username: state.kaggleCreds.username,
           key: state.kaggleCreds.key,
-          runner_id: state.runner.runner_id,
-          runner_token: state.runner.runner_token,
+          runner_id: isoRunner.runner_id,
+          runner_token: isoRunner.runner_token,
           slug: freshSlug,
         }),
       }).then(r => r.json());
       if (!kRes.ok) {
         throw new Error(kRes.error || `Kaggle launch failed (${kRes.status || "error"})`);
       }
-      const bootMsg = `[kaggle] Fresh notebook ${kRes.slug} (avoids same-slug queue; D1 checkpoint ready) -> ${kRes.url}\n[kaggle] Tracking Kaggle VM boot status...\n`;
+      const bootMsg = `[kaggle] Isolated notebook ${kRes.slug} (dedicated runner ${isoRunner.runner_id}; never disturbs other notebooks) -> ${kRes.url}\n[kaggle] Tracking Kaggle VM boot status...\n`;
       document.getElementById("terminalOutput").textContent += bootMsg;
       document.getElementById("miniTermOut").textContent += bootMsg;
-      document.getElementById("sourceBadge").textContent = `Kaggle fresh VM (${freshSlug})...`;
+      document.getElementById("sourceBadge").textContent = `Kaggle isolated VM (${freshSlug})...`;
       startKaggleStatusPolling(state.kaggleCreds.username, state.kaggleCreds.key, kRes.slug_name || freshSlug, kRes.url);
-      showToast("Fresh Kaggle notebook launched — watching Live Build");
+      showToast("Isolated Kaggle notebook launched — watching Live Build");
     } catch (err) {
       const msg = err?.message || "Kaggle launch failed";
       const errMsg = `\n[error] ${msg}\nTip: Verify Kaggle username/API key and ensure phone verification is enabled for Internet-connected Kaggle runs.\n`;
@@ -1620,8 +1678,8 @@ async function dispatchJobToRunner() {
     if (!res.ok) throw new Error(res.error || "Dispatch failed");
     state.liveJob = res;
     document.getElementById("btnCopyResume").style.display = "inline-flex";
-    showToast("Sent to connected runner — Live Build active");
-    document.getElementById("sourceBadge").textContent = "Queued — streaming live OpenROAD...";
+    showToast("Sent to connected runner — running immediately");
+    document.getElementById("sourceBadge").textContent = "Starting immediately on connected runner...";
     startJobPolling(res.job_id);
   } catch (err) {
     document.getElementById("sourceBadge").textContent = `Dispatch failed: ${err.message || "network error"}`;
@@ -1761,6 +1819,8 @@ async function init() {
     if (r.ok) state.backendOnline = true;
   } catch {}
   await loadVerifiedSample("exynos2600_npu_tile");
+  requestAnimationFrame(syncAllLiquidDrops);
+  window.addEventListener("resize", syncAllLiquidDrops);
   try { await ensureRunner(false); } catch {}
   await pollRunnerStatusOnce();
   runnerPollTimer = setInterval(pollRunnerStatusOnce, 2000);
@@ -1769,6 +1829,7 @@ async function init() {
 async function openConnectModal(forPendingRun = false) {
   state.pendingRun = forPendingRun;
   document.getElementById("runnerModal").classList.add("open");
+  requestAnimationFrame(() => glideLiquidDrop("modalSeg"));
   try {
     await ensureRunner(false);
     await pollRunnerStatusOnce();
@@ -1914,13 +1975,12 @@ window.addEventListener("beforeinstallprompt", (e) => {
 document.getElementById("btnInstallApp").addEventListener("click", async () => {
   SoundFX.click();
   if (!state.deferredInstallPrompt) {
-    showToast("Use your browser address-bar Install icon to open in standalone window");
+    showToast("Click your browser address-bar Install button (or Share -> Add to Home Screen) to launch as a standalone app");
     return;
   }
   state.deferredInstallPrompt.prompt();
   await state.deferredInstallPrompt.userChoice;
   state.deferredInstallPrompt = null;
-  document.getElementById("btnInstallApp").style.display = "none";
 });
 document.getElementById("reportFileSelect").addEventListener("change", (e) => {
   SoundFX.click();

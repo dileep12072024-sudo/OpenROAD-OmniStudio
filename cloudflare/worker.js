@@ -264,6 +264,7 @@ export default {
         ].join("\n");
 
         const fullSlug = `${username}/${slugName}`;
+        const shortTag = slugName.replace(/^orstudio-/, "").slice(0, 12) || "worker";
         const authHeader = apiKey.startsWith("KGAT_") || apiKey.length > 32
           ? `Bearer ${apiKey}`
           : `Basic ${btoa(`${username}:${apiKey}`)}`;
@@ -276,7 +277,7 @@ export default {
           },
           body: JSON.stringify({
             slug: fullSlug,
-            newTitle: "OpenROAD-OmniStudio Worker",
+            newTitle: `OpenROAD OmniStudio ${shortTag}`,
             text: scriptText,
             language: "python",
             kernelType: "script",
