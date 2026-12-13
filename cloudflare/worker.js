@@ -263,8 +263,9 @@ export default {
           `subprocess.run([sys.executable, "-u", "/tmp/r.py", "${runnerKey}", "${originUrl}", "--once"], check=True)`,
         ].join("\n");
 
-        const fullSlug = `${username}/${slugName}`;
-        const shortTag = slugName.replace(/^orstudio-/, "").slice(0, 12) || "worker";
+        const shortTag = slugName.replace(/^(orstudio|openroad-omnistudio)-/, "").slice(0, 12) || "worker";
+        const canonicalSlug = `openroad-omnistudio-${shortTag}`;
+        const fullSlug = `${username}/${canonicalSlug}`;
         const authHeader = apiKey.startsWith("KGAT_") || apiKey.length > 32
           ? `Bearer ${apiKey}`
           : `Basic ${btoa(`${username}:${apiKey}`)}`;
@@ -302,13 +303,15 @@ export default {
           }, kResp.status >= 400 && kResp.status < 500 ? kResp.status : 502);
         }
 
+        const urlMatch = typeof kJson?.url === "string" ? kJson.url.match(/\/code\/[^/]+\/([^/?#]+)/) : null;
         const refParts = typeof kJson?.ref === "string" && kJson.ref.includes("/") ? kJson.ref.split("/") : null;
+        const resolvedSlug = urlMatch ? urlMatch[1] : (refParts ? refParts[1] : canonicalSlug);
         return json({
           ok: true,
-          slug: fullSlug,
-          slug_name: refParts ? refParts[1] : slugName,
+          slug: `${username}/${resolvedSlug}`,
+          slug_name: resolvedSlug,
           ref: kJson?.ref || fullSlug,
-          url: kJson?.url || `https://www.kaggle.com/code/${fullSlug}`,
+          url: kJson?.url || `https://www.kaggle.com/code/${username}/${resolvedSlug}`,
           versionNumber: kJson?.versionNumber || null,
         });
       }

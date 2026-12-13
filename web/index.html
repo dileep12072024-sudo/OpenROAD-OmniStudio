@@ -953,10 +953,6 @@ function bindDraggableLiquidBar(containerId) {
     let dragging = false;
     let hovered = active;
 
-    if (box.setPointerCapture) {
-      try { box.setPointerCapture(e.pointerId); } catch {}
-    }
-
     const onMove = (ev) => {
       const dx = ev.clientX - startX;
       if (!dragging && Math.abs(dx) < 5) return;
@@ -1679,7 +1675,15 @@ function startKaggleStatusPolling(username, key, slugName, kernelUrl) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, key, slug: slugName }),
       }).then(r => r.json());
-      if (!st.ok) return;
+      if (!st.ok) {
+        const emsg = st.error || `HTTP ${st.status || "error"}`;
+        if (emsg !== lastKernelState) {
+          lastKernelState = emsg;
+          appendLog(`[kaggle] Status poll notice: ${emsg} (open ${kernelUrl} or Switch to Instant Colab)\n`);
+          document.getElementById("miniTermStatus").textContent = `Kaggle notice: ${emsg.slice(0, 28)}`;
+        }
+        return;
+      }
       const ks = String(st.kernel_status || "unknown");
       if (ks !== lastKernelState) {
         lastKernelState = ks;
@@ -1745,7 +1749,7 @@ async function dispatchJobToRunner() {
       document.getElementById("btnCopyResume").style.display = "inline-flex";
       startJobPolling(jobRes.job_id);
 
-      const freshSlug = `orstudio-${jobRes.job_id.slice(0, 8)}`;
+      const freshSlug = `openroad-omnistudio-${jobRes.job_id.slice(0, 8)}`;
       const kRes = await fetch(`${base}/v1/kaggle/launch`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
