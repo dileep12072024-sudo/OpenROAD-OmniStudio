@@ -99,10 +99,30 @@
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;
     border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
     padding: 7px 14px; border-radius: 9999px; font-size: 13px; font-weight: 500; letter-spacing: -0.01em;
-    cursor: pointer; transition: all 0.18s var(--ease);
+    cursor: pointer; transition: transform 0.16s var(--ease), background 0.16s var(--ease), box-shadow 0.2s var(--ease);
+    position: relative; overflow: hidden;
   }
-  .btn:hover, a.btn:hover { background: var(--surface-2); transform: translateY(-0.5px); }
-  .btn:active, a.btn:active { transform: scale(0.985); }
+  .btn:hover, a.btn:hover { background: var(--surface-2); transform: translateY(-1px); box-shadow: 0 3px 10px rgba(0,0,0,0.08); }
+  .btn:active, a.btn:active { transform: scale(0.96); }
+  @keyframes sfxRipple {
+    from { transform: translate(-50%, -50%) scale(0); opacity: 0.45; }
+    to { transform: translate(-50%, -50%) scale(3.2); opacity: 0; }
+  }
+  .sfx-ripple {
+    position: absolute; width: 42px; height: 42px; border-radius: 50%;
+    background: currentColor; pointer-events: none;
+    animation: sfxRipple 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+  @keyframes pulseDot {
+    0%, 100% { box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.20); }
+    50% { box-shadow: 0 0 0 6px rgba(0, 113, 227, 0.42); }
+  }
+  .arch-step.running .arch-dot { animation: pulseDot 1.3s ease-in-out infinite; }
+  @keyframes screenFadeSlide {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  body.screen-results #resultsScreen, body.screen-code #codeScreen { animation: screenFadeSlide 0.22s var(--ease); }
   .btn.primary, a.btn.primary {
     background: var(--accent); border-color: transparent; color: #fff; font-weight: 600;
     box-shadow: 0 2px 8px rgba(0, 113, 227, 0.28);
@@ -1772,6 +1792,18 @@ window.addEventListener("keydown", (e) => {
     else if (wc.classList.contains("theater")) wc.classList.remove("theater");
     else if (document.body.classList.contains("screen-results")) setScreen("code");
   }
+});
+
+document.addEventListener("pointerdown", (e) => {
+  const btn = e.target.closest(".btn");
+  if (!btn) return;
+  const r = btn.getBoundingClientRect();
+  const rip = document.createElement("span");
+  rip.className = "sfx-ripple";
+  rip.style.left = `${e.clientX - r.left}px`;
+  rip.style.top = `${e.clientY - r.top}px`;
+  btn.appendChild(rip);
+  setTimeout(() => rip.remove(), 450);
 });
 
 init();
